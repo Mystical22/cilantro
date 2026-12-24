@@ -6,7 +6,7 @@ struct CilantroApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RecipeListView()
+            RootView()
                 .environment(store)
                 .tint(Theme.cilantro)
                 .preferredColorScheme(.dark)
