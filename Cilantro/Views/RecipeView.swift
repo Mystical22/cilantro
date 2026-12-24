@@ -55,11 +55,12 @@ struct RecipeView: View {
                     store.book.markCooked(id)
                     if store.book.rank(of: id) == nil { rank() }
                 }
-                if recipe.timesCooked > 0 {
+                .buttonStyle(PaperButton())
+                if canRank(recipe) {
                     Button(store.book.rank(of: id) == nil ? "Rank it" : "Rank it again", action: rank)
+                        .buttonStyle(QuietButton())
                 }
             }
-            .buttonStyle(PaperButton())
         }
         .foregroundStyle(Theme.cream)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,6 +85,11 @@ struct RecipeView: View {
         if let rank = store.book.rank(of: id) { return "no. \(rank), cooked \(recipe.timesCooked)x" }
         if recipe.timesCooked > 0 { return "cooked \(recipe.timesCooked)x" }
         return recipe.shelf == .wantToTry ? "want to try" : "not cooked yet"
+    }
+
+    /// Ranking again only makes sense with something else to compare against.
+    private func canRank(_ recipe: Recipe) -> Bool {
+        recipe.timesCooked > 0 && (store.book.rank(of: id) == nil || store.book.ranking.count > 1)
     }
 
     /// The first recipe has nothing to compare with, so it goes straight in.

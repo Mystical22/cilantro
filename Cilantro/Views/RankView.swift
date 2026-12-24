@@ -18,8 +18,7 @@ struct RankView: View {
                 choice(opponent.title, isNewOne: false).rotationEffect(.degrees(1.5))
             }
             Button("Not now") { dismiss() }
-                .font(Theme.label)
-                .frame(minHeight: 44)
+                .buttonStyle(QuietButton())
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

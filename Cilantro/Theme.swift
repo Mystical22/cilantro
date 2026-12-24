@@ -47,3 +47,16 @@ struct PaperButton: ButtonStyle {
             .background(configuration.isPressed ? Theme.cream : Theme.cilantro, in: CutPaper())
     }
 }
+
+/// Text-only button for second choices, still easy to tap.
+struct QuietButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.label)
+            .foregroundStyle(Theme.cream)
+            .padding(.horizontal, 20)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
