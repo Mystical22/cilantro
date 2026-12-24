@@ -24,6 +24,15 @@ struct RecipeEditor: View {
                         Text(Words.mine).tag(Recipe.Shelf.mine)
                         Text(Words.wantToTry).tag(Recipe.Shelf.wantToTry)
                     }
+                    Picker("Vibe", selection: $recipe.vibe) {
+                        Text("None").tag(Vibe?.none)
+                        ForEach(Vibe.allCases, id: \.self) { Text($0.rawValue.capitalized).tag(Vibe?.some($0)) }
+                    }
+                    LabeledContent("Minutes") {
+                        TextField("Minutes", value: $recipe.minutes, format: .number, prompt: Text("30"))
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                    }
                 }
                 Section("Ingredients, one per line") {
                     lines($ingredients, label: "Ingredients")

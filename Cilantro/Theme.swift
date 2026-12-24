@@ -38,6 +38,8 @@ struct CutPaper: Shape {
 }
 
 struct PaperButton: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.label)
@@ -45,6 +47,7 @@ struct PaperButton: ButtonStyle {
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(configuration.isPressed ? Theme.cream : Theme.cilantro, in: CutPaper())
+            .opacity(isEnabled ? 1 : 0.45)
     }
 }
 

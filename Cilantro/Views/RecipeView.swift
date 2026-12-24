@@ -8,6 +8,8 @@ struct RecipeView: View {
     @State private var editing: Recipe?
     @State private var isRanking = false
     @State private var isDeleting = false
+    @State private var isWriting = false
+    @State private var draft: Recipe?
 
     var body: some View {
         ScrollView {
@@ -17,6 +19,10 @@ struct RecipeView: View {
         }
         .background(Theme.night)
         .sheet(item: $editing) { RecipeEditor(recipe: $0) }
+        .sheet(item: $draft) { RecipeEditor(recipe: $0) }
+        .sheet(isPresented: $isWriting) {
+            if let recipe = store.book.recipe(id) { SmartAddView(recipe: recipe) }
+        }
         .sheet(isPresented: $isRanking) { RankView(id: id) }
         .confirmationDialog(Words.deleteTitle, isPresented: $isDeleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -33,6 +39,18 @@ struct RecipeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(recipe.title).font(Theme.title)
                 Text(summary(recipe)).font(Theme.label)
+                if !facts(recipe).isEmpty { Text(facts(recipe)).font(Theme.label) }
+                if let link = recipe.link {
+                    Link(recipe.source == .instagram ? "Watch the reel" : "Open the link", destination: link)
+                        .buttonStyle(QuietButton())
+                }
+            }
+            if recipe.needsRecipe {
+                if recipe.source == .restaurant {
+                    Text(Words.recreateHint)
+                    ChefButton(Words.recreate) { draft = try await Chef.recreate(recipe).fill(recipe) }
+                }
+                Button(Words.writeUp) { isWriting = true }.buttonStyle(QuietButton())
             }
             if !recipe.ingredients.isEmpty {
                 section("Ingredients") {
@@ -68,7 +86,13 @@ struct RecipeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .toolbar {
-            ShareLink(item: recipe.shareText)
+            Menu("Share", systemImage: "square.and.arrow.up") {
+                let card = Image(uiImage: RecipeCard.picture(of: recipe))
+                ShareLink(item: card, preview: SharePreview(recipe.title, image: card)) {
+                    Label("Send as a card", systemImage: "photo")
+                }
+                ShareLink(item: recipe.shareText) { Label("Send as text", systemImage: "text.alignleft") }
+            }
             Menu("More", systemImage: "ellipsis") {
                 Button("Edit", systemImage: "pencil") { editing = recipe }
                 Button("Delete", systemImage: "trash", role: .destructive) { isDeleting = true }
@@ -81,6 +105,11 @@ struct RecipeView: View {
             Text(title).font(Theme.heading)
             rows()
         }
+    }
+
+    private func facts(_ recipe: Recipe) -> String {
+        [recipe.restaurant.isEmpty ? nil : "from \(recipe.restaurant)", recipe.vibe?.rawValue, recipe.minutes.map { "\($0) min" }]
+            .compactMap(\.self).joined(separator: ", ")
     }
 
     private func summary(_ recipe: Recipe) -> String {
