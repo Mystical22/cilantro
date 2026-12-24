@@ -18,11 +18,13 @@ struct RecipeView: View {
         .background(Theme.night)
         .sheet(item: $editing) { RecipeEditor(recipe: $0) }
         .sheet(isPresented: $isRanking) { RankView(id: id) }
-        .confirmationDialog("Delete this recipe?", isPresented: $isDeleting, titleVisibility: .visible) {
+        .confirmationDialog(Words.deleteTitle, isPresented: $isDeleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 store.book.delete(id)
                 dismiss()
             }
+        } message: {
+            Text(Words.deleteWarning)
         }
     }
 
@@ -51,13 +53,13 @@ struct RecipeView: View {
                 section("Notes") { Text(recipe.notes) }
             }
             VStack(spacing: 10) {
-                Button("I cooked this") {
+                Button(Words.cooked) {
                     store.book.markCooked(id)
                     if store.book.rank(of: id) == nil { rank() }
                 }
                 .buttonStyle(PaperButton())
                 if canRank(recipe) {
-                    Button(store.book.rank(of: id) == nil ? "Rank it" : "Rank it again", action: rank)
+                    Button(store.book.rank(of: id) == nil ? Words.rank : Words.rankAgain, action: rank)
                         .buttonStyle(QuietButton())
                 }
             }
@@ -82,9 +84,11 @@ struct RecipeView: View {
     }
 
     private func summary(_ recipe: Recipe) -> String {
-        if let rank = store.book.rank(of: id) { return "no. \(rank), cooked \(recipe.timesCooked)x" }
-        if recipe.timesCooked > 0 { return "cooked \(recipe.timesCooked)x" }
-        return recipe.shelf == .wantToTry ? "want to try" : "not cooked yet"
+        Words.summary(
+            rank: store.book.rank(of: id),
+            timesCooked: recipe.timesCooked,
+            isSeedling: recipe.shelf == .wantToTry
+        )
     }
 
     /// Ranking again only makes sense with something else to compare against.

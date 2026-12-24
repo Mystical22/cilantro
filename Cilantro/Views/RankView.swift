@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Asks "which was better?" until the recipe has a place in the ranking.
+/// Asks which of two recipes was better until the recipe has a place in the ranking.
 struct RankView: View {
     let id: UUID
 
@@ -10,14 +10,14 @@ struct RankView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Text("Which was better?").font(Theme.title)
+            Text(Words.compare).font(Theme.title).multilineTextAlignment(.center)
             if let recipe = store.book.recipe(id),
                let opponent = ranker?.opponent.flatMap(store.book.recipe) {
                 choice(recipe.title, isNewOne: true).rotationEffect(.degrees(-1.5))
                 Text("or").font(Theme.label)
                 choice(opponent.title, isNewOne: false).rotationEffect(.degrees(1.5))
             }
-            Button("Not now") { dismiss() }
+            Button(Words.skip) { dismiss() }
                 .buttonStyle(QuietButton())
         }
         .padding(24)

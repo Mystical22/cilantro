@@ -21,8 +21,8 @@ struct RecipeEditor: View {
                 Section {
                     TextField("Name", text: $recipe.title)
                     Picker("List", selection: $recipe.shelf) {
-                        Text("My recipes").tag(Recipe.Shelf.mine)
-                        Text("Want to try").tag(Recipe.Shelf.wantToTry)
+                        Text(Words.mine).tag(Recipe.Shelf.mine)
+                        Text(Words.wantToTry).tag(Recipe.Shelf.wantToTry)
                     }
                 }
                 Section("Ingredients, one per line") {

@@ -14,15 +14,16 @@ struct RecipeListView: View {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     Text("Cilantro").font(Theme.title)
                     Picker("List", selection: $shelf) {
-                        Text("My recipes").tag(Recipe.Shelf.mine)
-                        Text("Want to try").tag(Recipe.Shelf.wantToTry)
+                        Text(Words.mine).tag(Recipe.Shelf.mine)
+                        Text(Words.wantToTry).tag(Recipe.Shelf.wantToTry)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
 
                     if recipes.isEmpty {
-                        Text(shelf == .mine ? "Add something you cook a lot." : "Save a dish you want to learn.")
+                        Text(shelf == .mine ? Words.mineEmpty : Words.wantToTryEmpty)
                             .font(Theme.label)
+                            .multilineTextAlignment(.center)
                             .padding(.top, 40)
                             .frame(maxWidth: .infinity)
                     }
@@ -42,7 +43,7 @@ struct RecipeListView: View {
                 Button("Add recipe", systemImage: "plus") { newRecipe = Recipe(shelf: shelf) }
             }
             .sheet(item: $newRecipe) { RecipeEditor(recipe: $0) }
-            .alert("Something went wrong", isPresented: Binding(
+            .alert(Words.problem, isPresented: Binding(
                 get: { store.problem != nil },
                 set: { if !$0 { store.problem = nil } }
             )) {
