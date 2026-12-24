@@ -26,13 +26,13 @@ struct RecipeEditor: View {
                     }
                 }
                 Section("Ingredients, one per line") {
-                    TextField("2 eggs", text: $ingredients, axis: .vertical).lineLimit(4...)
+                    lines($ingredients, label: "Ingredients")
                 }
                 Section("Steps, one per line") {
-                    TextField("Boil the water", text: $steps, axis: .vertical).lineLimit(4...)
+                    lines($steps, label: "Steps")
                 }
                 Section("Notes") {
-                    TextField("Less salt next time", text: $recipe.notes, axis: .vertical)
+                    lines($recipe.notes, label: "Notes")
                 }
             }
             .scrollContentBackground(.hidden)
@@ -47,6 +47,13 @@ struct RecipeEditor: View {
             }
         }
         .interactiveDismissDisabled()
+    }
+
+    /// A text field closes on Return, so anything with several lines needs an editor.
+    private func lines(_ text: Binding<String>, label: String) -> some View {
+        TextEditor(text: text)
+            .frame(minHeight: 100)
+            .accessibilityLabel(label)
     }
 
     private func save() {
