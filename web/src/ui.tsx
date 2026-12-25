@@ -7,18 +7,21 @@ import { words } from './words'
 export const go = (path: string) => { location.hash = path }
 
 /** A window over the page: full screen on a phone, a sheet of paper on a computer. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, dismiss = 'Cancel', onClose, children }: {
+  title: string; dismiss?: string; onClose: () => void; children: ReactNode
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
+    dialog.current?.focus()
     document.body.classList.add('locked')
     return () => document.body.classList.remove('locked')
   }, [])
   return (
-    <dialog ref={dialog} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }}>
+    <dialog ref={dialog} tabIndex={-1} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }}>
       <div className="sheet-top">
         <h2>{title}</h2>
-        <button className="quiet" onClick={onClose}>Cancel</button>
+        <button className="quiet" onClick={onClose}>{dismiss}</button>
       </div>
       {children}
     </dialog>
@@ -29,9 +32,9 @@ export function Confirm({ title, detail, action, onYes, onClose }: {
   title: string; detail: string; action: string; onYes: () => void; onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { dialog.current?.showModal() }, [])
+  useEffect(() => { dialog.current?.showModal(); dialog.current?.focus() }, [])
   return (
-    <dialog ref={dialog} className="confirm paper" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }}>
+    <dialog ref={dialog} tabIndex={-1} className="confirm paper" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }}>
       <h2>{title}</h2>
       <p>{detail}</p>
       <div className="pair">

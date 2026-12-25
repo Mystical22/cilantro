@@ -96,7 +96,7 @@ function SniffTest({ id, title, ranked, onClose }: { id: string; title: string; 
     onClose()
   }
   return (
-    <Sheet title={words.compare} onClose={onClose}>
+    <Sheet title={words.compare} dismiss={words.skip} onClose={onClose}>
       <div className="sniff">
         <button className="paper" onClick={() => pick(true)}>{title}</button>
         <span className="label">or</span>
