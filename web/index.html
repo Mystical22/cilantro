@@ -11,8 +11,20 @@
     <link rel="icon" href="./icon-180.png" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <style>
+      #opening { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #f8f3e8; transition: opacity 0.35s; }
+      #opening.done { opacity: 0; pointer-events: none; }
+      #opening svg { width: min(46vw, 210px); overflow: visible; animation: sway 2.4s 1s ease-in-out infinite alternate; transform-origin: 50% 97%; }
+      #opening .stem { stroke-dasharray: 1; animation: grow 0.5s ease-out backwards; }
+      #opening .leaf { animation: unfold 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
+      @keyframes grow { from { stroke-dashoffset: 1; opacity: 0; } }
+      @keyframes unfold { from { transform: scale(0) rotate(-40deg); } }
+      @keyframes sway { from { transform: rotate(-2deg); } to { transform: rotate(3deg); } }
+      @media (prefers-reduced-motion: reduce) { #opening * { animation: none !important; } }
+    </style>
   </head>
   <body>
+    <div id="opening" role="status" aria-label="Opening Cilantro"><!-- sprig --></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

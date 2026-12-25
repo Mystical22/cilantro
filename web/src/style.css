@@ -35,8 +35,13 @@ h3 { font-size: 1.3rem; }
 .drawing { display: block; object-fit: contain; }
 
 /* Page */
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(14px + env(safe-area-inset-top)) var(--side) 10px; }
-.top .cut { width: auto; min-height: 46px; }
+/* Nothing behind it, so food thrown high passes by until it leaves the screen. */
+.top { position: relative; z-index: 4; pointer-events: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(14px + env(safe-area-inset-top)) var(--side) 10px; }
+.top > * { pointer-events: auto; }
+.leafy { position: relative; flex: none; width: 156px; height: 44px; }
+.leafy .cut { height: 100%; min-height: 0; padding: 0; clip-path: none; }
+.leafy span { position: absolute; inset: -12px; pointer-events: none; }
+.leafy svg { display: block; overflow: visible; }
 .brand { display: flex; align-items: center; gap: 6px; font-size: 1.9rem; letter-spacing: -0.03em; text-decoration: none; }
 .brand .drawing { width: 34px; height: 42px; }
 main {
@@ -79,7 +84,7 @@ section { display: flex; flex-direction: column; gap: 14px; }
 .pile .things { position: absolute; inset: 0; }
 .pile img { position: absolute; left: 0; top: 0; cursor: grab; will-change: transform; -webkit-touch-callout: none; }
 .pile .things:active img { cursor: grabbing; }
-.hero { height: 190px; margin: -10px calc(50% - 50vw) 0; border-bottom: 1px solid var(--rule); }
+.hero { overflow: clip visible; clip-path: inset(-5000px 0 0); height: 190px; margin: -10px calc(50% - 50vw) 0; border-bottom: 1px solid var(--rule); }
 .shelf { height: 170px; border-bottom: 1px solid var(--rule); }
 .in-basket { aspect-ratio: 10 / 7; width: 100%; overflow: visible; }
 .in-basket { margin-top: 70px !important; }
@@ -349,8 +354,8 @@ dialog:focus { outline: none; }
 @media (min-width: 800px) {
   :root { --side: 40px; }
   /* The three tabs move up into the top bar. */
-  .top { position: sticky; top: 0; z-index: 4; padding: 12px max(var(--side), calc((100% - 1240px) / 2)); background: var(--paper); border-bottom: 1px solid var(--rule); }
-  .tabs { position: fixed; z-index: 5; inset: 0 auto auto 50%; translate: -50%; display: flex; gap: 38px; padding: 0; border: 0; background: none; height: 71px; }
+  .top { padding: 14px max(var(--side), calc((100% - 1240px) / 2)); }
+  .tabs { position: absolute; z-index: 5; inset: 0 auto auto 50%; translate: -50%; display: flex; gap: 38px; padding: 0; border: 0; background: none; height: 71px; }
   .tabs a { flex-direction: row; gap: 8px; min-height: 0; font-size: 1.0625rem; }
   main { padding: 28px var(--side) 90px; gap: 30px; }
   .hero { height: 300px; margin-top: -28px; }

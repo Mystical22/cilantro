@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { garland } from './paint/leaves.js'
 import { Drawing } from './pictures'
 import { dismissProblem, isFirstVisit, useStore } from './store'
 import { AddRecipe } from './screens/Forms'
@@ -10,6 +11,9 @@ import { Plan } from './screens/Plan'
 import { RecipePage } from './screens/RecipePage'
 import { Welcome } from './screens/Welcome'
 import { words } from './words'
+
+/** Cilantro leaves around the main button. The size matches .leafy in the styles. */
+const border = garland(156, 44, 12)
 
 const readPath = () => location.hash.replace(/^#\/?/, '')
 
@@ -53,7 +57,10 @@ export function App() {
     <>
       <header className="top">
         <a className="brand" href="#/"><Drawing name="cilantro" />Cilantro</a>
-        <button className="cut" onClick={() => setIsAdding(true)}>{words.add}</button>
+        <div className="leafy">
+          <button className="cut" onClick={() => setIsAdding(true)}>{words.add}</button>
+          <span dangerouslySetInnerHTML={{ __html: border }} />
+        </div>
       </header>
       <main>
         {problem && <p role="alert" className="problem">{words.problem} {problem} <button className="inline" onClick={dismissProblem}>OK</button></p>}

@@ -20,14 +20,16 @@ export function Pile({ names, basket = false, className = '' }: { names: string[
     let width = area.clientWidth, height = area.clientHeight, frame = 0, last = 0, walls: Matter.Body[] = []
     let isGone = false, wanted: string[] = []
 
+    // Tall enough that nothing thrown up comes down outside.
+    const wallTop = basket ? 1200 : 5000
     function build() {
       Composite.remove(engine.world, walls)
       const solid = { isStatic: true, friction: 0.8 }
       const side = basket ? width * 0.1 : 0, tilt = basket ? 0.09 : 0, floor = basket ? height * 0.93 : height
       walls = [
         Bodies.rectangle(width / 2, floor + 50, width * 3, 100, solid),
-        Bodies.rectangle(side - 50, height / 2 - 400, 100, height + 1200, { ...solid, angle: -tilt }),
-        Bodies.rectangle(width - side + 50, height / 2 - 400, 100, height + 1200, { ...solid, angle: tilt }),
+        Bodies.rectangle(side - 50, height / 2 - wallTop / 2, 100, height + wallTop, { ...solid, angle: -tilt }),
+        Bodies.rectangle(width - side + 50, height / 2 - wallTop / 2, 100, height + wallTop, { ...solid, angle: tilt }),
       ]
       Composite.add(engine.world, walls)
     }
