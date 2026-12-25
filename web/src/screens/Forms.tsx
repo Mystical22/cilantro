@@ -115,12 +115,12 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
   async function paste() {
     try {
       const copied = (await navigator.clipboard.readText()).trim()
-      if (!copied || copied === link) return setNote('Nothing copied yet. Copy the caption first.')
+      if (!copied || copied === link) return setNote('Nothing copied yet. Copy the recipe first.')
       const all = copied.includes(link) ? copied : `${link}\n${copied}`
-      const found = read(all)
+      const found = read(all, video?.title)
       if (found.ingredients.length) return setResult(found)
       setText(all)
-      setNote("Couldn't spot any ingredients in that. Check that it's the whole caption.")
+      setNote("Couldn't spot any ingredients in that. Check that you copied all of it.")
     } catch {
       setNote(words.noPaste)
     }
@@ -139,7 +139,7 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
           <p role="status">{note || (isReel ? words.reelHint : '')}</p>
           <div className="actions">
             <a className="quiet" href={link} target="_blank" rel="noreferrer">{isReel ? words.openReel : words.openVideo}</a>
-            <button className="quiet" onClick={paste}>{isReel ? words.pasteCaption : 'Paste the description'}</button>
+            <button className="quiet" onClick={paste}>{isReel ? words.pasteCaption : 'Paste what I copied'}</button>
           </div>
         </div>
       )}

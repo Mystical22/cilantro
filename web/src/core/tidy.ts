@@ -1,3 +1,4 @@
+import { isTranscript, readTranscript } from './transcript'
 import { entries, newRecipe, sourceOf, vibes, webLink, type Recipe, type Vibe } from './recipe'
 
 /** Turns pasted or dictated text into a recipe. The user checks it before it's saved. */
@@ -53,6 +54,7 @@ function spokenIngredients(text: string): string[] {
 export function tidy(pasted: string, title = ''): Recipe {
   const link = webLink(pasted.match(/https?:\/\/\S+/)?.[0] ?? '')
   const recipe = newRecipe({ title, link, source: sourceOf(link), minutes: minutesIn(pasted), vibes: vibesIn(pasted) })
+  if (isTranscript(pasted)) return { ...recipe, ...readTranscript(pasted), shelf: 'wantToTry' }
   const lines = entries(pasted.replace(/https?:\/\/\S+/g, ' ').replace(/(^|\s)#[\p{L}\p{N}_]+/gu, ' ')
     .replace(/(\d)\uFE0F?\u20E3/g, '$1. '))
 

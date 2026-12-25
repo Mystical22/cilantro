@@ -305,3 +305,31 @@ test('finds the video in every kind of YouTube link', () => {
   for (const link of ['https://youtube.com/shorts/jNQXAC9IVRw?si=x', 'https://www.youtube.com/watch?v=jNQXAC9IVRw&t=3', 'https://youtu.be/jNQXAC9IVRw', 'https://m.youtube.com/shorts/jNQXAC9IVRw']) expect(videoIdIn(link)).toBe('jNQXAC9IVRw')
   for (const link of ['https://notyoutube.com/shorts/jNQXAC9IVRw', 'https://youtube.com/@cook', 'hello']) expect(videoIdIn(link)).toBe('')
 })
+
+test('a pasted transcript becomes a rough recipe', () => {
+  const r = tidy(`https://youtube.com/shorts/jNQXAC9IVRw
+0:00
+this is the best one I've ever made so you're gonna start by adding two tablespoons of butter
+0:04
+4 seconds
+into a hot pan then add three cloves of garlic and cook for 2 minutes
+0:09
+9 seconds
+[Music]
+0:12
+now pour in half a cup of heavy cream and 200 grams of cooked pasta
+0:16
+once it's thick toss it with a handful of parmesan and serve`, 'Garlic pasta')
+  expect(r.title).toBe('Garlic pasta')
+  expect(r.ingredients).toEqual(['2 tablespoons butter', '3 cloves garlic', '1/2 cup heavy cream', '200 grams cooked pasta', '1 handful parmesan'])
+  expect(r.steps).toHaveLength(4)
+  expect(r.steps[1]).toBe('Add 3 cloves of garlic and cook for 2 minutes')
+})
+
+test('a transcript with punctuation works, and chapters are not a transcript', () => {
+  const r = tidy('0:00 Okay, 2 eggs.\n0:02 Whisk them with 1 tbsp soy sauce.\n0:05 Steam it for ten minutes.\n0:08 That one is so good.')
+  expect(r.ingredients).toEqual(['2 eggs', '1 tbsp soy sauce'])
+  expect(tidy('0:00 start by pressing one block of tofu\n0:02 then add a quarter cup of soy sauce\n0:04 fry it\n0:06 and eat').ingredients).toEqual(['1 block tofu', '1/4 cup soy sauce'])
+  expect(r.steps).toEqual(['Whisk them with 1 tbsp soy sauce', 'Steam it for 10 minutes'])
+  expect(tidy('Soup\n0:00 Intro\n0:10 Chop\n0:20 Boil\n0:30 Eat\nIngredients:\n2 carrots').ingredients).toEqual(['2 carrots'])
+})

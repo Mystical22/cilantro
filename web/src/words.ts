@@ -44,9 +44,9 @@ export const words = {
   noPaste: "Your browser didn't allow that. Hold down in the box and choose Paste.",
   looking: 'Having a sniff around that video...',
   openVideo: 'Open the video',
-  onlyTitle: "Got the name, but not the recipe. If it's in the description, copy that and paste it in here.",
-  notWritten: "The recipe isn't written in the video's description. Look for a pinned comment, or write down what you hear.",
-  noVideo: "Couldn't reach that video. Copy its description and paste it in here.",
+  onlyTitle: "Got the name. For the recipe, open the video and copy its description. If it's only spoken, copy the transcript instead: on a computer, it's under the description, at “Show transcript”.",
+  notWritten: "The recipe isn't written in the video's description. Copy the transcript instead: on a computer, it's under the description, at “Show transcript”.",
+  noVideo: "Couldn't reach that video. Copy its description or transcript and paste it in here.",
   writeUp: 'Write up the recipe',
 
   cooked: 'I cooked a fresh batch',

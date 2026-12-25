@@ -19,7 +19,7 @@ npm run dev
 - it works offline after a visit or two
 - there's no AI on the website. Tidying, planning and shopping are plain code in `web/src/core`
 - the week is planned by dragging dishes onto breakfast, lunch and dinner. The dragging is in `web/src/drag.ts` and works with a mouse, fingers, or by tapping the dish and then the meal
-- a YouTube or Shorts link looks up its own title. With a free YouTube key it also reads the recipe out of the description, see `web/.env.example`. Instagram doesn't share captions with a link, so there you copy the caption and tap "Paste the caption"
+- a YouTube or Shorts link looks up its own title. With a free YouTube key it also reads the recipe out of the description, see `web/.env.example`. Pasting the video's transcript works too, which is rougher but needs no key. Instagram doesn't share captions with a link, so there you copy the caption and tap "Paste the caption"
 - a recipe can be added to the grocery list from its card. What's already on the list stays, and shared ingredients add up
 - my own recipes are in `web/my-recipes.json`, which git ignores. Visitors see samples
 
