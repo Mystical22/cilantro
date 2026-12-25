@@ -15,6 +15,7 @@ export const words = {
   start: 'Dig in',
   startAdding: 'Plant my first recipe',
   privacy: "There's no account to make. Your recipes stay in this browser, on this device. You'll find a few samples inside to play with.",
+  credit: 'inspired by @jn3yni and pinterest',
   aboutAgain: 'What can Cilantro do?',
 
   garden: 'Garden',

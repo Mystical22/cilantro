@@ -55,7 +55,10 @@ export function Garden({ shelf }: { shelf: Shelf }) {
           <div className="poster">{recipes.map((r) => <Dish key={r.id} recipe={r} rank={rankOf(book, r.id)} />)}</div>
         </section>
       ))}
-      <footer className="actions"><a className="quiet" href="#/backup">Back up or restore</a><a className="quiet" href="#/welcome">{words.aboutAgain}</a></footer>
+      <footer>
+        <div className="actions"><a className="quiet" href="#/backup">Back up or restore</a><a className="quiet" href="#/welcome">{words.aboutAgain}</a></div>
+        <p className="credit">{words.credit}</p>
+      </footer>
       {isClearing && (
         <Confirm title={words.clearSamples} detail="The sample recipes go away. Anything you added stays." action="Remove"
           onClose={() => setIsClearing(false)} onYes={() => { change(withoutSamples); setIsClearing(false) }} />

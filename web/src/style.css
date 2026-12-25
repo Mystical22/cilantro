@@ -192,6 +192,8 @@ dialog:focus { outline: none; }
 .sniff button:first-child { rotate: -1.5deg; }
 .sniff button:last-child { rotate: 1.5deg; }
 
+.credit { margin-top: 4px; font-size: 0.6875rem; color: var(--soft); }
+
 /* Welcome */
 .welcome { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 .welcome .hero { height: 230px; margin-top: 0; padding-top: env(safe-area-inset-top); }
@@ -234,6 +236,8 @@ dialog:focus { outline: none; }
 .card { position: relative; align-self: start; }
 .card .dish > .small:last-child { padding-right: 34px; }
 .card:has(.corner > :nth-child(2)) .dish > .small:last-child { padding-right: 66px; }
+/* Without a meal type, the buttons get a line of their own. */
+.card .dish > .dish-title:last-child { padding-bottom: 26px; }
 .corner { position: absolute; right: -4px; bottom: -11px; display: flex; }
 .corner-button { position: relative; width: 36px; height: 44px; display: grid; place-items: center; color: var(--leaf); }
 .corner-button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
