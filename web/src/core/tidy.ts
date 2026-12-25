@@ -8,10 +8,25 @@ const startsWithAmount = new RegExp(`^[~]?${amount}(?:\\s*-\\s*${amount})?\\s*${
 const notFood = /^\s*(?:°|degrees?|c\b|f\b|min|minutes?|mins|hours?|hrs?|seconds?|secs?|times?|servings?|people|more|x\b)/i
 const bullet = /^\s*(?:[•*\-–▢☐✓]|\d+[.)])\s+/
 const numbered = /^\s*(?:step\s*)?\d+[.):]\s+/i
-const verbs = /^(?:add|bake|beat|blend|boil|broil|brush|chill|chop|combine|cook|cover|cut|drain|fold|freeze|fry|garnish|grill|heat|knead|let|marinate|mash|melt|microwave|mix|peel|place|pour|preheat|put|refrigerate|rinse|roast|roll|saute|sauté|season|serve|simmer|slice|soak|spread|sprinkle|steam|stir|take|then|toast|top|toss|transfer|whisk)\b/i
+const verbs = /^(?:add|bake|beat|blend|boil|broil|brush|chill|chop|combine|cook|cover|cut|drain|fold|freeze|fry|garnish|grill|heat|knead|let|marinate|mash|melt|microwave|mix|peel|place|pour|preheat|put|refrigerate|rinse|roast|roll|saute|sauté|season|serve|simmer|slice|soak|spread|sprinkle|steam|stir|take|then|toast|top|toss|transfer|whisk|scramble|drizzle|mince|grate|flip|remove|press|stuff|wrap|poach|sear|dice)\b/i
 
-const ingredientHeading = /^\W*ingredients?\b[^a-z]*$/i
-const stepHeading = /^\W*(?:steps?|instructions?|directions?|method|how to make(?: it)?)\b[^a-z]*$/i
+// Headings can carry a little extra, like "Ingredients (serves 2):".
+const extra = String.raw`(?:\s*\([^)]*\)|\s+for\b[^:]*)?`
+const foodWords = String.raw`(?:ingredients?|what you(?:['’]ll)? need|you(?:['’]ll| will) need)`
+const stepWords = String.raw`(?:steps?|instructions?|directions?|method|how to make(?: it)?)`
+const ingredientHeading = new RegExp(`^\\W*${foodWords}\\b${extra}[^a-z]*$`, 'i')
+const stepHeading = new RegExp(`^\\W*${stepWords}\\b${extra}[^a-z]*$`, 'i')
+// Or everything is on the same line: "Ingredients: 2 eggs, rice, soy sauce".
+const ingredientLine = new RegExp(`^\\W*${foodWords}\\b${extra}\\s*:\\s*(.+)$`, 'i')
+const stepLine = new RegExp(`^\\W*${stepWords}\\b${extra}\\s*:\\s*(.+)$`, 'i')
+/** Lines around a video that aren't part of the recipe. */
+const chatter = [
+  /^\W*(?:\d{1,2}:)?\d{1,2}:\d{2}\b/, // 0:45 Making the sauce
+  /\b(?:subscribe|link in (?:my )?bio|turn on notifications|business (?:inquiries|enquiries|email)|affiliate|use (?:my )?code|follow (?:me|us|for|along|@)|save this (?:for|recipe|post|reel|video)|tag (?:a|someone|your) )/i,
+  /^\W*(?:comment|dm me|dm)\b.*\b(?:recipe|link|send)\b/i,
+  /^\W*(?:view all .*comments?|[\d,.]+[km]? (?:likes?|views?|comments?)|follow|reply|original audio|edited|\d+\s?[wdh])\W*$/i,
+  /^\W*@[\w.]+\W*$/,
+]
 const noteHeading = /^\W*(?:notes?|tips?)\b[^a-z]*$/i
 
 export function minutesIn(text: string): number | null {
@@ -34,19 +49,30 @@ function spokenIngredients(text: string): string[] {
   return [...new Set(found)]
 }
 
-export function tidy(pasted: string): Recipe {
+/** A title found elsewhere, like the name of the video, wins over a guess from the text. */
+export function tidy(pasted: string, title = ''): Recipe {
   const link = webLink(pasted.match(/https?:\/\/\S+/)?.[0] ?? '')
-  const recipe = newRecipe({ link, source: sourceOf(link), minutes: minutesIn(pasted), vibes: vibesIn(pasted) })
-  const lines = entries(pasted.replace(/https?:\/\/\S+/g, ' ').replace(/(^|\s)#[\p{L}\p{N}_]+/gu, ' '))
+  const recipe = newRecipe({ title, link, source: sourceOf(link), minutes: minutesIn(pasted), vibes: vibesIn(pasted) })
+  const lines = entries(pasted.replace(/https?:\/\/\S+/g, ' ').replace(/(^|\s)#[\p{L}\p{N}_]+/gu, ' ')
+    .replace(/(\d)\uFE0F?\u20E3/g, '$1. '))
 
   let section: 'start' | 'ingredients' | 'steps' | 'notes' = 'start'
   const notes: string[] = []
   for (const line of lines) {
+    if (chatter.some((c) => c.test(line))) continue
     if (ingredientHeading.test(line)) { section = 'ingredients'; continue }
     if (stepHeading.test(line)) { section = 'steps'; continue }
     if (noteHeading.test(line)) { section = 'notes'; continue }
-    const clean = line.replace(bullet, '').replace(numbered, '').trim()
+    const foods = line.match(ingredientLine)?.[1], method = line.match(stepLine)?.[1]
+    if (foods) { section = 'ingredients'; recipe.ingredients.push(...foods.split(/[;•]|,(?![^(]*\))/).map((f) => f.trim().replace(/\.$/, '')).filter(Boolean)); continue }
+    if (method) { section = 'steps'; recipe.steps.push(...method.split(/(?<=[.!])\s+(?=\p{Lu})/u)); continue }
+    // Many captions use emoji as bullets.
+    const clean = line.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').replace(bullet, '').replace(numbered, '').trim()
     if (!/[\p{L}\p{N}]/u.test(clean)) continue
+    // "For the sauce:" isn't something to buy.
+    if (section !== 'notes' && clean.length <= 40 && clean.endsWith(':')) continue
+    // The steps can start without a heading.
+    if (section === 'ingredients' && clean.length > 25 && verbs.test(clean)) section = 'steps'
     const isShortTitle = clean.length <= 60 && !/[.!?]$/.test(clean) && !startsWithAmount.test(clean)
     if (!recipe.title && section === 'start' && isShortTitle && !(lines.length === 1 && /,/.test(clean))) {
       recipe.title = clean

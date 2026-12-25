@@ -8,7 +8,7 @@ import { kindOf, paintDish } from '../paint/dish'
 import { fillWeek, planWeek } from './plan'
 import { addToGroceries, shopFor } from './groceries'
 import { answer, opponent, startRanking } from './ranker'
-import { newRecipe, shareText, webLink } from './recipe'
+import { newRecipe, shareText, webLink, videoIdIn } from './recipe'
 import { aisleOf, goesWell, parseAmount, sharedIn, shoppingList } from './shopping'
 import { sampleBook, withoutSamples } from '../samples'
 import { tidy } from './tidy'
@@ -263,4 +263,45 @@ test('meals on the plan can be moved, and filling leaves them alone', () => {
   const old = b.readBook({ ...book, plan: [{ id: 'x', day, recipeId: eggs.id }], shopFor: undefined })
   expect(old.plan[0].slot).toBe('breakfast')
   expect(old.shopFor).toEqual([])
+})
+
+test('a messy reel caption becomes a recipe', () => {
+  const r = tidy(`https://www.instagram.com/reel/abc/
+Creamy Miso Noodles 🍜
+Save this for your next lazy dinner!
+Ingredients (serves 2):
+For the sauce:
+🥣 2 tbsp white miso
+🧄 3 cloves garlic
+✅ 200g udon noodles
+Method:
+1️⃣ Boil the noodles until just tender
+2️⃣ Whisk the miso with a splash of noodle water
+Follow @somebody for more
+@somebody
+#miso #easydinner`)
+  expect(r).toMatchObject({
+    title: 'Creamy Miso Noodles 🍜', source: 'instagram',
+    ingredients: ['2 tbsp white miso', '3 cloves garlic', '200g udon noodles'],
+    steps: ['Boil the noodles until just tender', 'Whisk the miso with a splash of noodle water'], notes: '',
+  })
+})
+
+test('a video description becomes a recipe', () => {
+  const r = tidy(`https://youtube.com/shorts/jNQXAC9IVRw
+0:00 Intro
+You'll need: 2 eggs, rice (day old, cold), 1 tbsp soy sauce.
+Scramble the eggs softly in a hot pan
+Fry the rice until the edges are crisp
+Subscribe for more!
+12K views`, 'Egg fried rice')
+  expect(r.title).toBe('Egg fried rice')
+  expect(r.ingredients).toEqual(['2 eggs', 'rice (day old, cold)', '1 tbsp soy sauce'])
+  expect(r.steps).toEqual(['Scramble the eggs softly in a hot pan', 'Fry the rice until the edges are crisp'])
+  expect(r.notes).toBe('')
+})
+
+test('finds the video in every kind of YouTube link', () => {
+  for (const link of ['https://youtube.com/shorts/jNQXAC9IVRw?si=x', 'https://www.youtube.com/watch?v=jNQXAC9IVRw&t=3', 'https://youtu.be/jNQXAC9IVRw', 'https://m.youtube.com/shorts/jNQXAC9IVRw']) expect(videoIdIn(link)).toBe('jNQXAC9IVRw')
+  for (const link of ['https://notyoutube.com/shorts/jNQXAC9IVRw', 'https://youtube.com/@cook', 'hello']) expect(videoIdIn(link)).toBe('')
 })

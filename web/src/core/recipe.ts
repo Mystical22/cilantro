@@ -63,6 +63,17 @@ export function sourceOf(link: string): Source {
   return host === 'instagram.com' || host.endsWith('.instagram.com') ? 'instagram' : 'link'
 }
 
+/** The id in a YouTube link: a Short, a normal video, or a youtu.be link. */
+export function videoIdIn(link: string): string {
+  if (!webLink(link)) return ''
+  const url = new URL(link.trim())
+  const host = url.hostname.replace(/^(?:www|m|music)\./, '')
+  const id = host === 'youtu.be' ? url.pathname.split('/')[1]
+    : host === 'youtube.com' ? url.searchParams.get('v') ?? url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1]
+    : ''
+  return /^[\w-]{11}$/.test(id ?? '') ? id! : ''
+}
+
 export const facts = (r: Recipe) =>
   [r.vibes.join(' or '), r.minutes ? `${r.minutes} min` : ''].filter(Boolean).join(', ')
 

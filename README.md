@@ -19,6 +19,7 @@ npm run dev
 - it works offline after a visit or two
 - there's no AI on the website. Tidying, planning and shopping are plain code in `web/src/core`
 - the week is planned by dragging dishes onto breakfast, lunch and dinner. The dragging is in `web/src/drag.ts` and works with a mouse, fingers, or by tapping the dish and then the meal
+- a YouTube or Shorts link looks up its own title. With a free YouTube key it also reads the recipe out of the description, see `web/.env.example`. Instagram doesn't share captions with a link, so there you copy the caption and tap "Paste the caption"
 - a recipe can be added to the grocery list from its card. What's already on the list stays, and shared ingredients add up
 - my own recipes are in `web/my-recipes.json`, which git ignores. Visitors see samples
 
@@ -80,4 +81,5 @@ Instagram doesn't let apps read saved reels. On the website, paste the link and 
 - [ ] put the website online
 - [ ] guess what's at home from a photo of the fridge or a grocery haul. Shown as "coming soon" in the Kitchen. Most likely an online AI, which needs a small server to hide the key, a spending limit, and a note to people that the photo leaves their device
 - [x] match it to the screenshots
+- [ ] write up videos where the recipe is only spoken. Needs the same online AI as the fridge photos
 - [ ] sync between phone and computer

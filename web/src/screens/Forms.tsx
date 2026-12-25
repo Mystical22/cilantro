@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { saveRecipe } from '../core/book'
-import { entries, newRecipe, sourceOf, webLink, type Recipe } from '../core/recipe'
+import { entries, newRecipe, sourceOf, videoIdIn, webLink, type Recipe } from '../core/recipe'
 import { tidy } from '../core/tidy'
 import { change } from '../store'
 import { go, Sheet, VibePicker } from '../ui'
+import { lookUpVideo, type Video } from '../video'
 import { words } from '../words'
 
 export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: string; onClose: (saved?: Recipe) => void }) {
@@ -65,17 +66,22 @@ export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: 
   )
 }
 
-/** Paste or say a recipe, then check what came out before saving. */
+/** Paste or say a recipe, then check what came out before saving. A YouTube link looks itself up. */
 export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?: string; onClose: (saved?: Recipe) => void }) {
   const [text, setText] = useState(start)
   const [result, setResult] = useState<Recipe>()
-  if (result) return <RecipeForm recipe={result} title="Check it over" onClose={onClose} />
+  const [video, setVideo] = useState<Video | null>(null)
+  const [note, setNote] = useState('')
+  const link = webLink(text.match(/https?:\/\/\S+/)?.[0] ?? '') || (into?.link ?? '')
+  const videoId = videoIdIn(link)
+  const isReel = sourceOf(link) === 'instagram'
 
-  function trim() {
-    const found = tidy(text)
-    if (!into) return setResult(found)
+  /** Fills in a recipe from the text. Something already saved keeps what the text doesn't mention. */
+  function read(from: string, title = ''): Recipe {
+    const found = tidy(from, title)
+    if (!into) return found
     const isPlaceholder = into.source === 'instagram' || into.source === 'link'
-    setResult({
+    return {
       ...into,
       title: isPlaceholder && found.title ? found.title : into.title,
       minutes: found.minutes ?? into.minutes,
@@ -84,17 +90,60 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
       steps: found.steps,
       notes: [into.notes, found.notes].filter(Boolean).join('\n'),
       link: into.link || found.link,
-    })
+    }
   }
 
+  useEffect(() => {
+    setVideo(null)
+    setNote('')
+    if (!videoId) return
+    let isCurrent = true
+    setNote(words.looking)
+    lookUpVideo(link).then((about) => {
+      if (!isCurrent) return
+      setVideo(about)
+      if (!about) return setNote(words.noVideo)
+      const found = read(`${link}\n${about.description ?? ''}`, about.title)
+      // Nothing typed besides the link, so there's nothing to lose by moving on.
+      const isOnlyLink = !text.replace(/https?:\/\/\S+/g, '').trim()
+      if (isOnlyLink && found.ingredients.length) return setResult(found)
+      setNote(about.description === null ? words.onlyTitle : found.ingredients.length ? '' : words.notWritten)
+    })
+    return () => { isCurrent = false }
+  }, [videoId])
+
+  async function paste() {
+    try {
+      const copied = (await navigator.clipboard.readText()).trim()
+      if (!copied || copied === link) return setNote('Nothing copied yet. Copy the caption first.')
+      const all = copied.includes(link) ? copied : `${link}\n${copied}`
+      const found = read(all)
+      if (found.ingredients.length) return setResult(found)
+      setText(all)
+      setNote("Couldn't spot any ingredients in that. Check that it's the whole caption.")
+    } catch {
+      setNote(words.noPaste)
+    }
+  }
+
+  if (result) return <RecipeForm recipe={result} title="Check it over" onClose={onClose} />
   return (
     <Sheet title={words.tidyTitle} onClose={() => onClose()}>
       <p>{words.tidyHint}</p>
-      {/instagram\.com/i.test(text + (into?.link ?? '')) && <p>{words.reelHint}</p>}
       <label><span className="sr">Recipe</span>
-        <textarea rows={11} value={text} placeholder={words.tidyExample} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={isReel || videoId ? 6 : 11} value={text} placeholder={words.tidyExample} onChange={(e) => setText(e.target.value)} />
       </label>
-      <div className="sheet-end"><button className="cut" disabled={!text.trim()} onClick={trim}>{words.tidy}</button></div>
+      {(isReel || videoId) && (
+        <div className="from-video">
+          {video?.title && <p className="row-title">{video.title}</p>}
+          <p role="status">{note || (isReel ? words.reelHint : '')}</p>
+          <div className="actions">
+            <a className="quiet" href={link} target="_blank" rel="noreferrer">{isReel ? words.openReel : words.openVideo}</a>
+            <button className="quiet" onClick={paste}>{isReel ? words.pasteCaption : 'Paste the description'}</button>
+          </div>
+        </div>
+      )}
+      <div className="sheet-end"><button className="cut" disabled={!text.trim()} onClick={() => setResult(read(text, video?.title))}>{words.tidy}</button></div>
     </Sheet>
   )
 }
@@ -131,7 +180,7 @@ export function AddRecipe({ shared = '', onClose }: { shared?: string; onClose: 
   return (
     <Sheet title={words.add} onClose={onClose}>
       <div className="ways">
-        <button className="row" onClick={() => setWay('paste')}><span><span className="row-title">Paste it or say it</span><span className="small">Captions, links, messy notes</span></span></button>
+        <button className="row" onClick={() => setWay('paste')}><span><span className="row-title">Paste it or say it</span><span className="small">Reels, Shorts, captions, messy notes</span></span></button>
         <button className="row" onClick={() => setWay('type')}><span><span className="row-title">Type it out</span><span className="small">Fill in each part yourself</span></span></button>
         <button className="row" onClick={() => setWay('restaurant')}><span><span className="row-title">From a restaurant</span><span className="small">A dish to learn at home</span></span></button>
       </div>
