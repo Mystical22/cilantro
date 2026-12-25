@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { findRecipe, rankOf } from './core/book'
 import { facts, vibes, type Recipe, type Vibe } from './core/recipe'
+import { DishPicture } from './pictures'
 import { useStore } from './store'
 import { words } from './words'
 
@@ -34,7 +35,7 @@ export function Confirm({ title, detail, action, onYes, onClose }: {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { dialog.current?.showModal(); dialog.current?.focus() }, [])
   return (
-    <dialog ref={dialog} tabIndex={-1} className="confirm paper" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }}>
+    <dialog ref={dialog} tabIndex={-1} className="confirm" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }}>
       <h2>{title}</h2>
       <p>{detail}</p>
       <div className="pair">
@@ -76,19 +77,15 @@ export function RecipeRow({ recipe, note }: { recipe: Recipe; note?: string }) {
   const rank = rankOf(book, recipe.id)
   const detail = [recipe.restaurant, facts(recipe), recipe.cookedOn.length ? `cooked ${recipe.cookedOn.length}x` : ''].filter(Boolean).join(', ')
   return (
-    <a className="row paper" href={`#/recipe/${recipe.id}`}>
-      {rank && <span className="rank"><span className="sr">Ranked number </span>{rank}</span>}
+    <a className="row" href={`#/recipe/${recipe.id}`}>
+      <DishPicture title={recipe.title} recipeId={recipe.id} />
       <span>
         <span className="row-title">{recipe.title}</span>
-        {detail && <span className="label">{detail}</span>}
+        {(rank || detail) && <span className="small">{[rank && `no. ${rank}`, detail].filter(Boolean).join(', ')}</span>}
         {note && <span className="row-note">{note}</span>}
       </span>
     </a>
   )
-}
-
-export function RecipeRows({ recipes }: { recipes: Recipe[] }) {
-  return <div className="rows">{recipes.map((r) => <RecipeRow key={r.id} recipe={r} />)}</div>
 }
 
 export function Back({ to, children }: { to: string; children: ReactNode }) {

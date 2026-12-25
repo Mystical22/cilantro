@@ -9,12 +9,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "@fontsource-variable/newsreader": "^6.0.0",
-    "@fontsource/courier-prime": "^6.0.0",
+    "matter-js": "^0.20.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/matter-js": "^0.20.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

@@ -5,6 +5,9 @@ import { missing } from '../core/pantry'
 import { planWeek } from '../core/plan'
 import { needsRecipe, type Recipe } from '../core/recipe'
 import { aisles, goesWell, sharedIn, shoppingList } from '../core/shopping'
+import { drawingOf } from '../core/pictures'
+import { Drawing, IngredientDrawing } from '../pictures'
+import { Pile } from '../Pile'
 import { sendText } from '../card'
 import { change, useStore } from '../store'
 import { Back, RecipeRow, useTask } from '../ui'
@@ -14,14 +17,16 @@ export function Kitchen() {
   return (
     <>
       <h1>{words.kitchen}</h1>
-      <div className="rows">
-        {[
-          ['pantry', words.pantryTitle, words.pantryDetail],
-          ['plan', words.planTitle, words.planDetail],
-          ['groceries', words.shopTitle, words.shopDetail],
-        ].map(([path, title, detail]) => (
-          <a key={path} className="row paper" href={`#/kitchen/${path}`}>
-            <span><span className="row-title">{title}</span><span className="label">{detail}</span></span>
+      <div className="rooms">
+        {([
+          ['pantry', words.pantryTitle, words.pantryDetail, ['spinach', 'egg', 'soysauce']],
+          ['plan', words.planTitle, words.planDetail, ['d_salad', 'd_noodles', 'd_curry']],
+          ['groceries', words.shopTitle, words.shopDetail, ['scallion', 'milk', 'tomato']],
+        ] as const).map(([path, title, detail, art]) => (
+          <a key={path} className="room" href={`#/kitchen/${path}`}>
+            <span className="trio">{art.map((name) => <Drawing key={name} name={name} />)}</span>
+            <span className="row-title">{title}</span>
+            <span className="small">{detail}</span>
           </a>
         ))}
       </div>
@@ -35,6 +40,7 @@ export function Pantry() {
     .filter((r) => r.ingredients.length)
     .map((recipe) => ({ recipe, need: missing(recipe, book.pantry) }))
     .sort((a, b) => a.need.length - b.need.length || b.recipe.cookedOn.length - a.recipe.cookedOn.length)
+  const home = book.pantry.replaceAll(/ and /gi, ',').split(/[,;\n]/).filter((x) => x.trim().length > 2).map(drawingOf)
   const groups = [
     [words.ready, matches.filter((m) => m.need.length === 0)],
     [words.nearly, matches.filter((m) => m.need.length === 1 || m.need.length === 2)],
@@ -44,6 +50,7 @@ export function Pantry() {
     <>
       <Back to="/kitchen">{words.kitchen}</Back>
       <h1>{words.pantryTitle}</h1>
+      <Pile names={home} className="shelf" />
       <label>What's at home
         <textarea rows={4} value={book.pantry} placeholder={words.pantryExample}
           onChange={(e) => { const pantry = e.target.value; change((b) => ({ ...b, pantry })) }} />
@@ -98,8 +105,8 @@ export function Plan() {
       {canPlan && shuffle > 0 && !plan.length && <p>Nothing fits those wishes. Try asking for less.</p>}
       {plan.length > 0 && (
         <section>
-          <div className="rows">{plan.map(({ day, recipe }) => (
-            <div key={day}><p className="label day">{longDay(day)}</p><RecipeRow recipe={recipe} /></div>
+          <div className="menu">{plan.map(({ day, recipe }) => (
+            <div key={day}><p className="small">{longDay(day)}</p><RecipeRow recipe={recipe} /></div>
           ))}</div>
           {shared.length > 0 && <p>Used more than once, so prep it together: {listed(shared)}.</p>}
           {isKept
@@ -122,6 +129,7 @@ export function Groceries() {
   const task = useTask()
   const picked = recipes.filter((r) => chosen.has(r.id))
   const shared = sharedIn(picked)
+  const inCart = book.groceries.filter((g) => g.isInCart).length
   const match = goesWell(picked, recipes, book.pantry)
 
   const toggle = (id: string) => {
@@ -167,22 +175,29 @@ export function Groceries() {
           setNote(shoppingList(picked, book.pantry).length ? '' : 'You already have everything.')
         }}>{words.shop}</button>
       )}
-      <p role="status" className="label">{note}</p>
+      <p role="status" className="small">{note}</p>
 
       {book.groceries.length > 0 && (
-        <section className="paper list">
-          {aisles.filter((aisle) => book.groceries.some((g) => g.aisle === aisle)).map((aisle) => (
-            <div key={aisle}>
-              <h2>{aisle}</h2>
-              {book.groceries.map((g, i) => g.aisle === aisle && (
-                <label key={i} className="tick">
-                  <input type="checkbox" checked={g.isInCart} onChange={() => tick(i)} />
-                  <span>{g.name}</span><span className="label">{g.amount}</span>
-                </label>
-              ))}
-            </div>
-          ))}
-        </section>
+        <div className="shop">
+          <div className="basket">
+            <Pile basket names={book.groceries.filter((g) => g.isInCart).map((g) => drawingOf(g.name))} />
+            <p className="small">{inCart} of {book.groceries.length} in the basket</p>
+          </div>
+          <section className="list">
+            {aisles.filter((aisle) => book.groceries.some((g) => g.aisle === aisle)).map((aisle) => (
+              <div key={aisle}>
+                <h2>{aisle}</h2>
+                {book.groceries.map((g, i) => g.aisle === aisle && (
+                  <label key={i} className="tick">
+                    <input type="checkbox" checked={g.isInCart} onChange={() => tick(i)} />
+                    <IngredientDrawing of={g.name} />
+                    <span>{g.name}</span><span className="small">{g.amount}</span>
+                  </label>
+                ))}
+              </div>
+            ))}
+          </section>
+        </div>
       )}
       {book.groceries.length > 0 && (
         <div className="actions">

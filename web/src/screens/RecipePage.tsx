@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { deleteRecipe, markCooked, place, rankOf } from '../core/book'
+import { deleteRecipe, latestPhoto, markCooked, place, rankOf } from '../core/book'
 import { answer, opponent, startRanking } from '../core/ranker'
 import { facts, needsRecipe, shareText } from '../core/recipe'
+import { usePhoto } from '../photos'
+import { DishPicture, IngredientDrawing } from '../pictures'
 import { drawCard, sendFile, sendText } from '../card'
 import { change, useStore } from '../store'
 import { Back, Confirm, go, Sheet, useRecipe, useTask } from '../ui'
@@ -14,6 +16,7 @@ export function RecipePage({ id }: { id: string }) {
   const [open, setOpen] = useState<'' | 'edit' | 'write' | 'rank' | 'delete' | 'share'>('')
   const [note, setNote] = useState('')
   const task = useTask()
+  const photo = usePhoto(latestPhoto(book, id))
   const close = () => setOpen('')
   if (!recipe) return <><Back to="/">{words.garden}</Back><p className="empty">That recipe isn't here any more.</p></>
 
@@ -26,10 +29,11 @@ export function RecipePage({ id }: { id: string }) {
     <article className="recipe">
       <Back to={recipe.shelf === 'mine' ? '/' : '/seedlings'}>{words[recipe.shelf]}</Back>
       <header>
+        <div className="hero-dish"><DishPicture title={recipe.title} recipeId={id} alt={recipe.title} /></div>
         <h1>{recipe.title}</h1>
-        <p className="label">{summary(rank, recipe.cookedOn.length, recipe.shelf === 'wantToTry')}</p>
+        <p className="small">{summary(rank, recipe.cookedOn.length, recipe.shelf === 'wantToTry')}</p>
         {(recipe.restaurant || facts(recipe)) && (
-          <p className="label">{[recipe.restaurant && `from ${recipe.restaurant}`, facts(recipe)].filter(Boolean).join(', ')}</p>
+          <p className="small">{[recipe.restaurant && `from ${recipe.restaurant}`, facts(recipe)].filter(Boolean).join(', ')}</p>
         )}
         <div className="actions">
           {recipe.link && <a className="quiet" href={recipe.link} target="_blank" rel="noreferrer">{recipe.source === 'instagram' ? 'Watch the reel' : 'Open the link'}</a>}
@@ -40,15 +44,13 @@ export function RecipePage({ id }: { id: string }) {
       </header>
 
       {needsRecipe(recipe) && <button className="cut" onClick={() => setOpen('write')}>{words.writeUp}</button>}
-      <div className="columns">
         {recipe.ingredients.length > 0 && (
-          <section><h2>Ingredients</h2><ul>{recipe.ingredients.map((x, i) => <li key={i}>{x}</li>)}</ul></section>
+          <section className="ingredients"><h2>Ingredients</h2><ul>{recipe.ingredients.map((x, i) => <li key={i}><IngredientDrawing of={x} />{x}</li>)}</ul></section>
         )}
         {recipe.steps.length > 0 && (
-          <section><h2>Steps</h2><ol>{recipe.steps.map((x, i) => <li key={i}>{x}</li>)}</ol></section>
+          <section className="steps"><h2>Steps</h2><ol>{recipe.steps.map((x, i) => <li key={i}>{x}</li>)}</ol></section>
         )}
-      </div>
-      {recipe.notes && <section><h2>Notes</h2><p className="notes">{recipe.notes}</p></section>}
+      {recipe.notes && <section className="side"><h2>Notes</h2><p className="notes">{recipe.notes}</p></section>}
 
       <div className="end">
         <button className="cut" onClick={() => {
@@ -59,7 +61,7 @@ export function RecipePage({ id }: { id: string }) {
         {recipe.cookedOn.length > 0 && (!rank || others.length > 0) && (
           <button className="quiet" onClick={startSniffTest}>{rank ? words.rankAgain : words.rank}</button>
         )}
-        <p role="status" className="label">{note}</p>
+        <p role="status" className="small">{note}</p>
       </div>
 
       {open === 'edit' && <RecipeForm recipe={recipe} title="Edit recipe" onClose={close} />}
@@ -72,7 +74,7 @@ export function RecipePage({ id }: { id: string }) {
       {open === 'share' && (
         <Sheet title="Share" onClose={close}>
           <div className="rows">
-            <button className="cut" disabled={task.isBusy} onClick={() => task.run(async () => { await sendFile(await drawCard(recipe)); close() })}>Send as a card</button>
+            <button className="cut" disabled={task.isBusy} onClick={() => task.run(async () => { await sendFile(await drawCard(recipe, photo)); close() })}>Send as a card</button>
             <button className="cut" disabled={task.isBusy} onClick={() => task.run(async () => {
               if ((await sendText(shareText(recipe))) === 'copied') setNote('Copied, ready to paste.')
               close()
@@ -98,9 +100,9 @@ function SniffTest({ id, title, ranked, onClose }: { id: string; title: string; 
   return (
     <Sheet title={words.compare} dismiss={words.skip} onClose={onClose}>
       <div className="sniff">
-        <button className="paper" onClick={() => pick(true)}>{title}</button>
-        <span className="label">or</span>
-        <button className="paper" onClick={() => pick(false)}>{other?.title}</button>
+        <button onClick={() => pick(true)}><DishPicture title={title} recipeId={id} />{title}</button>
+        <span className="small">or</span>
+        <button onClick={() => pick(false)}>{other && <DishPicture title={other.title} recipeId={other.id} />}{other?.title}</button>
       </div>
     </Sheet>
   )

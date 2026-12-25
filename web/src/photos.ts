@@ -34,26 +34,6 @@ export async function savePhoto(dataUrl: string, id: string = newId()): Promise<
   return id
 }
 
-/** Shrinks a photo so hundreds of them fit. */
-export async function shrink(file: File, longest = 1200): Promise<string> {
-  const url = URL.createObjectURL(file)
-  try {
-    const image = new Image()
-    image.src = url
-    await image.decode()
-    const scale = Math.min(1, longest / Math.max(image.naturalWidth, image.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(image.naturalWidth * scale)
-    canvas.height = Math.round(image.naturalHeight * scale)
-    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/jpeg', 0.8)
-  } catch {
-    throw new Error("That photo couldn't be opened.")
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
 export function usePhoto(id: string | null): string | undefined {
   const [photo, setPhoto] = useState<string>()
   useEffect(() => {

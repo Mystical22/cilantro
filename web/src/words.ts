@@ -53,6 +53,12 @@ export const words = {
   noMeals: 'Nothing harvested this day.',
   deleteMeal: 'Compost this meal?',
   backupTitle: 'Save some seeds',
+  calendarKey: 'Faded dishes are planned, not eaten yet.',
+  cutDish: 'Snip it out',
+  cutHint: 'Fit the outline loosely around your dish.',
+  cutLost: "Couldn't find a clean edge, so this is an oval. Try moving the outline.",
+  earlier: 'Or use an earlier picture',
+  noPhoto: 'No picture? It gets a little drawing instead.',
   problem: 'Well, that tasted like soap.',
 }
 

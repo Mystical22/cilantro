@@ -57,7 +57,7 @@ export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: 
         <label>Restaurant<input value={draft.restaurant} onChange={(e) => set({ restaurant: e.target.value })} /></label>
         <label>Link<input type="url" inputMode="url" value={link} placeholder="https://" onChange={(e) => setLink(e.target.value)} /></label>
         <div className="sheet-end">
-          {problem && <p role="alert" className="label">{problem}</p>}
+          {problem && <p role="alert" className="small">{problem}</p>}
           <button className="cut">Save</button>
         </div>
       </form>
@@ -130,10 +130,10 @@ export function AddRecipe({ shared = '', onClose }: { shared?: string; onClose: 
   if (way === 'restaurant') return <DishForm onClose={done} />
   return (
     <Sheet title={words.add} onClose={onClose}>
-      <div className="rows">
-        <button className="row paper" onClick={() => setWay('paste')}><span><span className="row-title">Paste it or say it</span><span className="label">Captions, links, messy notes</span></span></button>
-        <button className="row paper" onClick={() => setWay('type')}><span><span className="row-title">Type it out</span><span className="label">Fill in each part yourself</span></span></button>
-        <button className="row paper" onClick={() => setWay('restaurant')}><span><span className="row-title">From a restaurant</span><span className="label">A dish to learn at home</span></span></button>
+      <div className="ways">
+        <button className="row" onClick={() => setWay('paste')}><span><span className="row-title">Paste it or say it</span><span className="small">Captions, links, messy notes</span></span></button>
+        <button className="row" onClick={() => setWay('type')}><span><span className="row-title">Type it out</span><span className="small">Fill in each part yourself</span></span></button>
+        <button className="row" onClick={() => setWay('restaurant')}><span><span className="row-title">From a restaurant</span><span className="small">A dish to learn at home</span></span></button>
       </div>
     </Sheet>
   )

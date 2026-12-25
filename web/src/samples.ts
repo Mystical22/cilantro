@@ -8,7 +8,7 @@ const pantry = 'eggs, scallions, soy sauce, sugar, oats'
 /** Takes the samples out and leaves everything the user added. */
 export function withoutSamples(book: Book): Book {
   const left = book.recipes.filter(isSample).reduce((b, r) => deleteRecipe(b, r.id), book)
-  return { ...left, groceries: [], pantry: book.pantry === pantry ? '' : book.pantry }
+  return { ...left, meals: left.meals.filter((m) => !m.id.startsWith('sample-')), groceries: [], pantry: book.pantry === pantry ? '' : book.pantry }
 }
 
 /** What a first-time visitor sees. */
@@ -37,6 +37,21 @@ export function sampleBook(): Book {
       steps: ['Cook the rice', 'Stir in chopped cilantro and lime juice', 'Top with the beans, avocado and onion'],
     }),
     newRecipe({
+      id: 'sample-cucumber', title: 'Smashed cucumber salad', minutes: 10, vibes: ['lunch', 'snack'], cookedOn: ago(24, 19, 6),
+      ingredients: ['2 cucumbers', '2 cloves garlic', '1 tbsp vinegar', '1 tbsp soy sauce', '1 tsp sesame seeds', '1 tsp chili oil'],
+      steps: ['Smash the cucumbers and tear them into pieces', 'Salt them for 10 minutes, then drain', 'Toss with everything else'],
+    }),
+    newRecipe({
+      id: 'sample-cookies', title: 'Miso chocolate cookies', minutes: 35, vibes: ['dessert'], cookedOn: ago(26, 4),
+      ingredients: ['120g butter', '150g sugar', '1 egg', '1 tbsp miso', '180g flour', '100g dark chocolate'],
+      steps: ['Beat the butter, sugar and miso', 'Mix in the egg, then the flour and chocolate', 'Bake at 180C for 11 minutes'],
+    }),
+    newRecipe({
+      id: 'sample-curry', title: 'Pumpkin chickpea curry', minutes: 40, vibes: ['dinner'], cookedOn: ago(28, 13, 1),
+      ingredients: ['400g pumpkin', '1 can chickpeas', '1 can coconut milk', '1 onion', '3 cloves garlic', '1 piece ginger', '2 tbsp curry powder', '1 bunch cilantro'],
+      steps: ['Soften the onion, garlic and ginger', 'Toast the curry powder for a minute', 'Add the pumpkin, chickpeas and coconut milk and simmer for 25 minutes', 'Finish with plenty of cilantro'],
+    }),
+    newRecipe({
       id: 'sample-cod', title: 'Miso black cod', shelf: 'wantToTry', vibes: ['dinner'], source: 'restaurant', restaurant: 'the sushi place downtown',
       notes: 'Sweet, almost caramel on top. Flaky all the way through.',
     }),
@@ -49,5 +64,7 @@ export function sampleBook(): Book {
   let book = recipes.reduce(saveRecipe, emptyBook())
   for (const id of ['sample-pancakes', 'sample-eggs', 'sample-noodles']) book = place(book, id, 0)
   book = addToPlan(book, [{ day: today(), recipeId: 'sample-rice' }, { day: addDays(today(), 1), recipeId: 'sample-eggs' }])
-  return { ...book, pantry }
+  // The recipes above were cooked on these days, so the calendar isn't empty.
+  const meals = recipes.flatMap((r) => r.cookedOn.map((day, i) => ({ id: `${r.id}-${i}`, day, title: r.title, recipeId: r.id, photo: null })))
+  return { ...book, meals, pantry }
 }

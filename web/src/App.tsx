@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Drawing } from './pictures'
 import { dismissProblem, useStore } from './store'
 import { AddRecipe } from './screens/Forms'
 import { Backup } from './screens/Backup'
@@ -17,7 +18,7 @@ function takeShared(): string {
   if (shared) history.replaceState(null, '', location.pathname + location.hash)
   return shared
 }
-const sharedAtStart = takeShared()
+let sharedAtStart = takeShared()
 
 function Screen({ path }: { path: string }) {
   const [page, id] = path.split('/')
@@ -32,7 +33,7 @@ function Screen({ path }: { path: string }) {
 export function App() {
   const { problem } = useStore()
   const [path, setPath] = useState(readPath)
-  const [shared, setShared] = useState(sharedAtStart)
+  const [isAdding, setIsAdding] = useState(sharedAtStart !== '')
   useEffect(() => {
     const move = () => { setPath(readPath()); scrollTo(0, 0) }
     addEventListener('hashchange', move)
@@ -42,16 +43,20 @@ export function App() {
   const tab = path.startsWith('kitchen') ? 'kitchen' : path.startsWith('harvest') ? 'harvest' : 'garden'
   return (
     <>
+      <header className="top">
+        <a className="brand" href="#/"><Drawing name="cilantro" />Cilantro</a>
+        <button className="cut" onClick={() => setIsAdding(true)}>{words.add}</button>
+      </header>
       <main>
-        {problem && <p role="alert" className="problem paper">{words.problem} {problem} <button className="inline" onClick={dismissProblem}>OK</button></p>}
+        {problem && <p role="alert" className="problem">{words.problem} {problem} <button className="inline" onClick={dismissProblem}>OK</button></p>}
         <Screen path={path} />
       </main>
       <nav className="tabs" aria-label="Main">
-        {([['garden', '#/'], ['kitchen', '#/kitchen'], ['harvest', '#/harvest']] as const).map(([name, href]) => (
-          <a key={name} href={href} aria-current={tab === name ? 'page' : undefined}>{words[name]}</a>
+        {([['garden', '#/', 'spinach'], ['kitchen', '#/kitchen', 'soysauce'], ['harvest', '#/harvest', 'tomato']] as const).map(([name, href, drawing]) => (
+          <a key={name} href={href} aria-current={tab === name ? 'page' : undefined}><Drawing name={drawing} />{words[name]}</a>
         ))}
       </nav>
-      {shared && <AddRecipe shared={shared} onClose={() => setShared('')} />}
+      {isAdding && <AddRecipe shared={sharedAtStart} onClose={() => { sharedAtStart = ''; setIsAdding(false) }} />}
     </>
   )
 }

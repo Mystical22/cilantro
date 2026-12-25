@@ -1,59 +1,94 @@
+import { drawingOf, drawingOfDish } from './core/pictures'
+import { drawings } from './pictures'
 import { facts, type Recipe } from './core/recipe'
 
-/** Draws the recipe as a picture for Messages. */
-export async function drawCard(recipe: Recipe): Promise<File> {
-  const serif = '"Newsreader Variable", Georgia, serif'
-  const mono = '"Courier Prime", monospace'
-  await Promise.all([document.fonts.load(`40px ${serif}`), document.fonts.load(`20px ${mono}`)])
+const load = async (src: string) => {
+  const image = new Image()
+  image.src = src
+  await image.decode()
+  return image
+}
 
-  const width = 1080, edge = 40, inside = 84, room = width - (edge + inside) * 2, left = edge + inside
+/** Draws the recipe as a picture for Messages, with every ingredient painted. */
+export async function drawCard(recipe: Recipe, photo?: string): Promise<File> {
+  const serif = '"Newsreader Variable", Georgia, serif', sans = '"Instrument Sans Variable", sans-serif'
+  const ink = '#2b2a22', width = 1080, edge = 72, room = width - edge * 2
+  const [dish, ...ingredients] = await Promise.all([
+    load(photo ?? drawings[drawingOfDish(recipe.title)]),
+    ...recipe.ingredients.map((i) => load(drawings[drawingOf(i)])),
+    document.fonts.load(`40px ${serif}`), document.fonts.load(`30px ${sans}`),
+  ]) as HTMLImageElement[]
   const canvas = document.createElement('canvas')
   const c = canvas.getContext('2d')!
 
-  type Line = { text: string; font: string; color: string; x: number; height: number; mark?: string }
-  const lines: Line[] = []
-  const write = (text: string, font: string, height: number, { color = '#2e2b25', indent = 0, mark = '' } = {}) => {
+  const wrap = (text: string, font: string, most: number) => {
     c.font = font
-    let line = '', isFirst = true
-    const push = () => {
-      lines.push({ text: line, font, color, x: left + indent, height, mark: isFirst ? mark : '' })
-      isFirst = false
-    }
+    const lines = ['']
     for (const word of text.split(/\s+/)) {
-      const longer = line ? `${line} ${word}` : word
-      if (line && c.measureText(longer).width > room - indent) { push(); line = word } else line = longer
+      const longer = `${lines.at(-1)} ${word}`.trim()
+      if (lines.at(-1) && c.measureText(longer).width > most) lines.push(word)
+      else lines[lines.length - 1] = longer
     }
-    push()
+    return lines
   }
-  const gap = (height: number) => lines.push({ text: '', font: '', color: '', x: 0, height })
+  const picture = (image: HTMLImageElement, x: number, y: number, size: number) => {
+    const scale = size / Math.max(image.naturalWidth, image.naturalHeight), w = image.naturalWidth * scale, h = image.naturalHeight * scale
+    c.drawImage(image, x + (size - w) / 2, y + (size - h) / 2, w, h)
+  }
 
-  write(recipe.title, `84px ${serif}`, 92)
-  if (facts(recipe)) { gap(10); write(facts(recipe), `34px ${mono}`, 48) }
-  if (recipe.ingredients.length) gap(36)
-  for (const i of recipe.ingredients) write(i, `42px ${serif}`, 58)
-  if (recipe.steps.length) gap(36)
-  recipe.steps.forEach((s, i) => { write(s, `42px ${serif}`, 58, { indent: 64, mark: `${i + 1}` }); gap(10) })
-  gap(36)
-  write('from my Cilantro', `30px ${mono}`, 40, { color: '#3f5b31' })
+  /** Goes through the card once to measure it and once to draw it. */
+  const paint = (isDrawing: boolean): number => {
+    let y = edge
+    const text = (lines: string[], font: string, x: number, height: number, color = ink, align: CanvasTextAlign = 'left', top = y) => {
+      c.font = font
+      c.fillStyle = color
+      c.textAlign = align
+      c.textBaseline = 'middle'
+      if (isDrawing) lines.forEach((line, i) => c.fillText(line, x, top + height * (i + 0.5)))
+      return lines.length * height
+    }
+    const rule = () => {
+      if (isDrawing) { c.fillStyle = ink; c.fillRect(edge, y, room, 2) }
+      y += 40
+    }
+    const title = wrap(recipe.title, `96px ${serif}`, room - 400)
+    if (isDrawing) picture(dish, width - edge - 350, edge, 350)
+    const titleHeight = text(title, `96px ${serif}`, edge, 96)
+    const factHeight = facts(recipe) ? text(wrap(facts(recipe), `32px ${sans}`, room - 400), `32px ${sans}`, edge, 46, '#625d4e', 'left', y + titleHeight + 18) : 0
+    y += Math.max(350, titleHeight + factHeight + 18) + 44
 
-  const height = lines.reduce((sum, l) => sum + l.height, 0) + (edge + inside) * 2
+    if (recipe.ingredients.length) {
+      rule()
+      const columns = 4, cell = room / columns
+      for (let row = 0; row < recipe.ingredients.length; row += columns) {
+        let tallest = 0
+        recipe.ingredients.slice(row, row + columns).forEach((ingredient, i) => {
+          const x = edge + cell * i
+          if (isDrawing) picture(ingredients[row + i], x + cell / 2 - 70, y, 140)
+          tallest = Math.max(tallest, text(wrap(ingredient, `28px ${sans}`, cell - 24), `28px ${sans}`, x + cell / 2, 36, ink, 'center', y + 152))
+        })
+        y += 152 + tallest + 34
+      }
+      y += 6
+    }
+    if (recipe.steps.length) {
+      rule()
+      recipe.steps.forEach((step, i) => {
+        text([`${i + 1}.`], `52px ${serif}`, edge, 48)
+        y += text(wrap(step, `34px ${sans}`, room - 80), `34px ${sans}`, edge + 80, 48) + 20
+      })
+      y += 20
+    }
+    rule()
+    y += text(['from my Cilantro'], `34px ${serif}`, edge, 40, '#2f5a2e')
+    return y + edge - 16
+  }
+  const height = Math.round(paint(false))
   canvas.width = width
   canvas.height = height
-  c.fillStyle = '#8db36b'
+  c.fillStyle = '#f8f3e8'
   c.fillRect(0, 0, width, height)
-  c.fillStyle = '#efe9dc'
-  c.beginPath()
-  c.moveTo(edge, edge + 9); c.lineTo(width - edge, edge); c.lineTo(width - edge - 9, height - edge - 6); c.lineTo(edge + 9, height - edge)
-  c.fill()
-  let y = edge + inside
-  for (const line of lines) {
-    c.font = line.font
-    c.textBaseline = 'middle'
-    if (line.mark) { c.fillStyle = '#3f5b31'; c.fillText(line.mark, left, y + line.height / 2) }
-    c.fillStyle = line.color
-    c.fillText(line.text, line.x, y + line.height / 2)
-    y += line.height
-  }
+  paint(true)
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
   if (!blob) throw new Error("The card couldn't be drawn.")
   return new File([blob], `${recipe.title.replace(/[^\p{L}\p{N}]+/gu, '-') || 'recipe'}.png`, { type: 'image/png' })

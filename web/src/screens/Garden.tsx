@@ -1,17 +1,18 @@
 import { useState } from 'react'
-import { recipesOn } from '../core/book'
-import { vibes, type Shelf, type Vibe } from '../core/recipe'
+import { rankOf, recipesOn } from '../core/book'
+import { commonDrawings } from '../core/pictures'
+import { facts, vibes, type Recipe, type Shelf, type Vibe } from '../core/recipe'
+import { Pile } from '../Pile'
+import { DishPicture } from '../pictures'
 import { isSample, withoutSamples } from '../samples'
 import { change, useStore } from '../store'
-import { Confirm, RecipeRows } from '../ui'
+import { Confirm } from '../ui'
 import { words } from '../words'
-import { AddRecipe } from './Forms'
 
 export function Garden({ shelf }: { shelf: Shelf }) {
   const { book } = useStore()
   const [vibe, setVibe] = useState<Vibe | ''>('')
   const [search, setSearch] = useState('')
-  const [isAdding, setIsAdding] = useState(false)
   const [isClearing, setIsClearing] = useState(false)
 
   const all = recipesOn(book, shelf)
@@ -24,20 +25,18 @@ export function Garden({ shelf }: { shelf: Shelf }) {
     [words.fromRestaurants, shown.filter((r) => r.source === 'restaurant')] as const,
     [words.fromElsewhere, shown.filter((r) => r.source === 'own' || r.source === 'link')] as const,
   ].filter(([, recipes]) => recipes.length)
+  const heap = commonDrawings(book.recipes, matchMedia('(min-width: 800px)').matches ? 26 : 13)
 
   return (
     <>
-      <header className="page-top">
-        <h1>Cilantro</h1>
-        <button className="cut" onClick={() => setIsAdding(true)}>{words.add}</button>
-      </header>
-      {book.recipes.some(isSample) && (
-        <p className="sample">{words.sample} <button className="inline" onClick={() => setIsClearing(true)}>{words.startFresh}</button></p>
-      )}
-      <nav className="switch" aria-label="Lists">
+      <Pile names={heap.length > 3 ? heap : ['cilantro', 'tomato', 'egg', 'lemon', 'redonion']} className="hero" />
+      <nav className="shelves" aria-label="Lists">
         <a href="#/" aria-current={shelf === 'mine' ? 'page' : undefined}>{words.mine}</a>
         <a href="#/seedlings" aria-current={shelf === 'wantToTry' ? 'page' : undefined}>{words.wantToTry}</a>
       </nav>
+      {book.recipes.some(isSample) && (
+        <p>{words.sample} <button className="inline" onClick={() => setIsClearing(true)}>{words.startFresh}</button></p>
+      )}
       {all.length > 0 && (
         <div className="filters">
           <input type="search" aria-label="Search recipes" placeholder="Search names or ingredients" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -52,7 +51,7 @@ export function Garden({ shelf }: { shelf: Shelf }) {
       {groups.map(([title, recipes]) => (
         <section key={title}>
           {title && <h2>{title}</h2>}
-          <RecipeRows recipes={recipes} />
+          <div className="poster">{recipes.map((r) => <Dish key={r.id} recipe={r} rank={rankOf(book, r.id)} />)}</div>
         </section>
       ))}
       <footer><a className="quiet" href="#/backup">Back up or restore</a></footer>
@@ -60,7 +59,18 @@ export function Garden({ shelf }: { shelf: Shelf }) {
         <Confirm title={words.clearSamples} detail="The sample recipes go away. Anything you added stays." action="Remove"
           onClose={() => setIsClearing(false)} onYes={() => { change(withoutSamples); setIsClearing(false) }} />
       )}
-      {isAdding && <AddRecipe onClose={() => setIsAdding(false)} />}
     </>
+  )
+}
+
+function Dish({ recipe, rank }: { recipe: Recipe; rank: number | null }) {
+  const detail = [recipe.restaurant, facts(recipe)].filter(Boolean).join(', ')
+  return (
+    <a className="dish" href={`#/recipe/${recipe.id}`}>
+      <span className="number">{rank && <><span className="sr">Ranked number </span>{rank}</>}</span>
+      <DishPicture title={recipe.title} recipeId={recipe.id} />
+      <span className="dish-title">{recipe.title}</span>
+      {detail && <span className="small">{detail}</span>}
+    </a>
   )
 }
