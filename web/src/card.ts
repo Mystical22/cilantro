@@ -80,7 +80,7 @@ export async function drawCard(recipe: Recipe, photo?: string): Promise<File> {
       y += 20
     }
     rule()
-    y += text(['from my Cilantro'], `34px ${serif}`, edge, 40, '#2f5a2e')
+    y += text(['made with Cilantro'], `34px ${serif}`, edge, 40, '#2f5a2e')
     return y + edge - 16
   }
   const height = Math.round(paint(false))
