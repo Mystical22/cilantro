@@ -1,21 +1,8 @@
 <!doctype html><meta charset="utf-8">
-<style>body{margin:0;width:4800px;display:grid;grid-template-columns:repeat(10,480px);background:transparent}svg{width:480px;height:480px;display:block}</style>
+<style>body{margin:0;width:4800px;display:grid;grid-template-columns:repeat(10,480px);background:transparent}svg{display:block}</style>
 <script type="module">
 import { art } from './draw.js'
-// Paper grain, dry brush speckles and slightly rough edges, like gouache.
-const paint = (i) => `<filter id="p${i}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
-<feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="${i}" result="w"/>
-<feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G" result="s"/>
-<feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="${i + 90}" result="g"/>
-<feColorMatrix in="g" values="0 0 0 0 1  0 0 0 0 .97  0 0 0 0 .88  0 0 0 5 -3" result="light"/>
-<feColorMatrix in="g" values="0 0 0 0 .16  0 0 0 0 .1  0 0 0 0 .08  0 4.5 0 0 -2.75" result="dark"/>
-<feTurbulence type="fractalNoise" baseFrequency=".018 .05" numOctaves="2" seed="${i + 40}" result="b"/>
-<feColorMatrix in="b" values="0 0 0 0 .12  0 0 0 0 .08  0 0 0 0 .1  0 2.2 0 0 -1.05" result="wash"/>
-<feComponentTransfer in="light" result="l"><feFuncA type="linear" slope=".34"/></feComponentTransfer>
-<feComponentTransfer in="dark" result="d"><feFuncA type="linear" slope=".22"/></feComponentTransfer>
-<feComponentTransfer in="wash" result="ws"><feFuncA type="linear" slope=".3"/></feComponentTransfer>
-<feMerge result="m"><feMergeNode in="s"/><feMergeNode in="ws"/><feMergeNode in="d"/><feMergeNode in="l"/></feMerge>
-<feComposite in="m" in2="s" operator="in"/></filter>`
+import { gouache } from '../src/paint/brush.js'
 const [from, to] = location.search.slice(1).split('-').map(Number)
-document.body.innerHTML = Object.values(art).map((s, i) => i < from || i >= to ? '' : `<svg viewBox="-8 -8 216 216">${paint(i + 1)}<g filter="url(#p${i + 1})">${s}</g></svg>`).join('')
+document.body.innerHTML = Object.values(art).map((s, i) => i < from || i >= to ? '' : gouache(s, i + 1)).join('')
 </script>

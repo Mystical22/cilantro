@@ -12,7 +12,7 @@ size = 480
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
 
-server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(here)))
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(here.parent)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 names = re.findall(r'^  (\w+): ', (here / 'draw.js').read_text().split('export const art')[1], re.M)
 
@@ -21,7 +21,7 @@ def render(start):
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([chrome, '--headless=new', f'--user-data-dir={tmp}/profile', '--default-background-color=00000000', '--hide-scrollbars',
                         '--virtual-time-budget=20000', f'--window-size={size * 10},{size * 3}', f'--screenshot={tmp}/sheet.png',
-                        f'http://127.0.0.1:{server.server_port}/index.html?{start}-{start + batch}'], check=True, stderr=subprocess.DEVNULL)
+                        f'http://127.0.0.1:{server.server_port}/art/index.html?{start}-{start + batch}'], check=True, stderr=subprocess.DEVNULL)
         sheet = Image.open(f'{tmp}/sheet.png').convert('RGBA')
     for i, name in enumerate(group):
         x, y = i % 10 * size, i // 10 * size
