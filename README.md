@@ -28,10 +28,20 @@ Needs iOS 27. Open `Cilantro.xcodeproj` in Xcode 27 or later and press Run. Core
 
 Colors and fonts are all in `web/src/style.css` (app: `Cilantro/Theme.swift`), based on my portfolio site:
 
-- warm black background, cream paper, cilantro green accent
-- cut paper edges and slight tilts, no rounded cards
-- serif titles, typewriter labels
+- cream paper, thin rules like a printed menu, cilantro green buttons
+- food is always a cut-out: your own photo, or a painted drawing if there isn't one
+- cut paper edges, no rounded cards
+- serif titles, plain sans for everything else
 - tap targets at least 44pt
+- phones get tabs at the bottom, computers get them in the top bar and wider pages
+
+The iPhone app still has the older dark look.
+
+The drawings are code, in `web/art/draw.js`. After changing one, run `python3 web/art/render.py` (needs Chrome and Pillow). `web/src/core/pictures.ts` picks the drawing for an ingredient or dish.
+
+## Meal photos
+
+Log a meal in Harvest with a new photo, an earlier one, or none. New photos get cut out in the browser (`web/src/core/cutout.ts`), so they never leave the device. Busy backgrounds can confuse it, so there's also an oval and the whole photo. Pictures that are already cut out, like a subject lifted in the iPhone Photos app, are kept as they are.
 
 ## Voice
 
@@ -57,5 +67,5 @@ Instagram doesn't let apps read saved reels. On the website, paste the link and 
 ## Next
 
 - [ ] put the website online
-- [ ] match it to the screenshots
+- [x] match it to the screenshots
 - [ ] sync between phone and computer
