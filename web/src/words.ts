@@ -8,7 +8,7 @@ export const words = {
   tour: [
     ['d_noodles', 'Keep your recipes', 'Paste a caption, a link or messy notes and it gets trimmed into a recipe, with its own little painting.'],
     ['d_cookies', 'Find your favorites', 'Compare two dishes at a time, and your best ones rise to the top.'],
-    ['spinach', 'Cook what you have', "Say what's at home and see which recipes you can make tonight."],
+    ['spinach', 'Cook what you have', "Say what's at home and see which recipes you can make tonight. Fridge photos are coming soon."],
     ['milk', 'Plan and shop', 'Fill a week with dinners, then get one tidy grocery list for all of them.'],
     ['d_salad', 'Remember your meals', 'Log what you ate, with a photo if you like, and watch your calendar fill up.'],
   ],
@@ -51,6 +51,9 @@ export const words = {
   pantryTitle: 'What can I make?',
   pantryDetail: "Match your recipes to what's at home",
   pantryExample: 'Half a bag of spinach, 4 eggs, some rice...',
+  soon: 'Coming soon',
+  fridgeTitle: 'Snap your fridge',
+  fridgeDetail: "Take a photo of your fridge or grocery haul, and Cilantro will take a guess at what's in it.",
   ready: 'Ripe for tonight',
   nearly: 'Missing a sprig or two',
   notToday: 'Not in season',

@@ -55,6 +55,14 @@ export function Pantry() {
         <textarea rows={4} value={book.pantry} placeholder={words.pantryExample}
           onChange={(e) => { const pantry = e.target.value; change((b) => ({ ...b, pantry })) }} />
       </label>
+      <aside className="soon">
+        <span className="trio">{['milk', 'lettuce', 'egg'].map((name) => <Drawing key={name} name={name} />)}</span>
+        <div>
+          <p className="stamp">{words.soon}</p>
+          <h2>{words.fridgeTitle}</h2>
+          <p className="small">{words.fridgeDetail}</p>
+        </div>
+      </aside>
       {!matches.length && <p className="empty">Add ingredients to your recipes first.</p>}
       {book.pantry.trim() && groups.map(([title, list]) => list.length > 0 && (
         <section key={title}>

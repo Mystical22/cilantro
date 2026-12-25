@@ -76,5 +76,6 @@ Instagram doesn't let apps read saved reels. On the website, paste the link and 
 ## Next
 
 - [ ] put the website online
+- [ ] guess what's at home from a photo of the fridge or a grocery haul. Shown as "coming soon" in the Kitchen. Most likely an online AI, which needs a small server to hide the key, a spending limit, and a note to people that the photo leaves their device
 - [x] match it to the screenshots
 - [ ] sync between phone and computer
