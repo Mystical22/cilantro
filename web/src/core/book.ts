@@ -1,0 +1,149 @@
+import { today } from './days'
+import { newId, newRecipe, vibes, webLink, type Recipe, type Shelf } from './recipe'
+import type { GroceryItem } from './shopping'
+
+export interface Meal {
+  id: string
+  day: string
+  title: string
+  recipeId: string | null
+  /** Key of the photo in the photo store. */
+  photo: string | null
+}
+
+export interface PlannedMeal {
+  id: string
+  day: string
+  recipeId: string
+}
+
+/** Everything the user has saved. The functions below return a changed copy. */
+export interface Book {
+  recipes: Recipe[]
+  /** Best first. Only holds recipes that have been cooked and compared. */
+  ranking: string[]
+  meals: Meal[]
+  plan: PlannedMeal[]
+  groceries: GroceryItem[]
+  /** What's at home, in the user's own words. */
+  pantry: string
+}
+
+export const emptyBook = (): Book => ({
+  recipes: [], ranking: [], meals: [], plan: [], groceries: [], pantry: '',
+})
+
+export const findRecipe = (book: Book, id: string | null) => book.recipes.find((r) => r.id === id)
+
+/** 1 is the best. */
+export const rankOf = (book: Book, id: string) => book.ranking.indexOf(id) + 1 || null
+
+/** Ranked recipes come first in order, then the rest by name. */
+export function recipesOn(book: Book, shelf: Shelf): Recipe[] {
+  const place = (r: Recipe) => rankOf(book, r.id) ?? Infinity
+  return book.recipes
+    .filter((r) => r.shelf === shelf)
+    .sort((a, b) => (place(a) === place(b) ? a.title.localeCompare(b.title, undefined, { numeric: true }) : place(a) - place(b)))
+}
+
+export const saveRecipe = (book: Book, recipe: Recipe): Book => ({
+  ...book,
+  recipes: findRecipe(book, recipe.id)
+    ? book.recipes.map((r) => (r.id === recipe.id ? recipe : r))
+    : [...book.recipes, recipe],
+  ranking: recipe.shelf === 'wantToTry' ? book.ranking.filter((id) => id !== recipe.id) : book.ranking,
+})
+
+export const deleteRecipe = (book: Book, id: string): Book => ({
+  ...book,
+  recipes: book.recipes.filter((r) => r.id !== id),
+  ranking: book.ranking.filter((r) => r !== id),
+  plan: book.plan.filter((p) => p.recipeId !== id),
+  meals: book.meals.map((m) => (m.recipeId === id ? { ...m, recipeId: null } : m)),
+})
+
+/** Cooking a seedling moves it to "my bunch". */
+export const markCooked = (book: Book, id: string, day = today()): Book => ({
+  ...book,
+  recipes: book.recipes.map((r) => (r.id === id ? { ...r, shelf: 'mine', cookedOn: [...r.cookedOn, day] } : r)),
+})
+
+export function place(book: Book, id: string, position: number): Book {
+  if (!findRecipe(book, id)) return book
+  return { ...book, ranking: book.ranking.filter((r) => r !== id).toSpliced(position, 0, id) }
+}
+
+export const mealsOn = (book: Book, day: string) => book.meals.filter((m) => m.day === day)
+export const planOn = (book: Book, day: string) => book.plan.filter((p) => p.day === day)
+
+/** How often a recipe is still to be cooked, from today on. */
+export const timesPlanned = (book: Book, id: string, from = today()) =>
+  book.plan.filter((p) => p.recipeId === id && p.day >= from).length
+
+export const addToPlan = (book: Book, meals: { day: string; recipeId: string }[]): Book => ({
+  ...book,
+  plan: [...book.plan, ...meals.map((m) => ({ ...m, id: newId() }))],
+})
+
+/** A meal made from a saved recipe also counts as cooking it, and ticks it off that day's plan. */
+export function logMeal(book: Book, meal: Meal): Book {
+  const logged = { ...book, meals: [...book.meals, meal] }
+  if (!meal.recipeId) return logged
+  const done = book.plan.findIndex((p) => p.recipeId === meal.recipeId && p.day === meal.day)
+  return { ...markCooked(logged, meal.recipeId, meal.day), plan: done < 0 ? book.plan : book.plan.toSpliced(done, 1) }
+}
+
+export function deleteMeal(book: Book, id: string): Book {
+  const meal = book.meals.find((m) => m.id === id)
+  if (!meal) return book
+  return {
+    ...book,
+    meals: book.meals.filter((m) => m.id !== id),
+    recipes: book.recipes.map((r) => {
+      const day = r.id === meal.recipeId ? r.cookedOn.indexOf(meal.day) : -1
+      return day < 0 ? r : { ...r, cookedOn: r.cookedOn.toSpliced(day, 1) }
+    }),
+  }
+}
+
+const list = (value: unknown): any[] => (Array.isArray(value) ? value : [])
+const strings = (value: unknown): string[] => list(value).filter((v) => typeof v === 'string')
+const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+/** Reads a saved book or a backup. Anything missing or odd falls back to its default. */
+export function readBook(data: any): Book {
+  if (!data || !Array.isArray(data.recipes)) throw new Error("That file doesn't hold a Cilantro recipe book.")
+  const recipes = list(data.recipes).filter((r) => r && text(r.title)).map((r) => {
+    const link = webLink(text(r.link))
+    return newRecipe({
+      id: text(r.id) || newId(),
+      title: r.title,
+      shelf: r.shelf === 'wantToTry' ? 'wantToTry' : 'mine',
+      minutes: Number.isFinite(r.minutes) && r.minutes > 0 ? r.minutes : null,
+      vibes: vibes.filter((v) => list(r.vibes).includes(v)),
+      ingredients: strings(r.ingredients),
+      steps: strings(r.steps),
+      notes: text(r.notes),
+      source: ['instagram', 'restaurant', 'link'].includes(r.source) ? r.source : 'own',
+      restaurant: text(r.restaurant),
+      link,
+      cookedOn: strings(r.cookedOn),
+    })
+  })
+  const known = new Set(recipes.map((r) => r.id))
+  return {
+    recipes,
+    ranking: [...new Set(strings(data.ranking))].filter((id) => known.has(id)),
+    meals: list(data.meals).filter((m) => m && text(m.day) && text(m.title)).map((m) => ({
+      id: text(m.id) || newId(), day: m.day, title: m.title,
+      recipeId: known.has(m.recipeId) ? m.recipeId : null, photo: text(m.photo) || null,
+    })),
+    plan: list(data.plan).filter((p) => p && text(p.day) && known.has(p.recipeId)).map((p) => ({
+      id: text(p.id) || newId(), day: p.day, recipeId: p.recipeId,
+    })),
+    groceries: list(data.groceries).filter((g) => g && text(g.name)).map((g) => ({
+      name: g.name, amount: text(g.amount), aisle: text(g.aisle) || 'Other', isInCart: g.isInCart === true,
+    })),
+    pantry: text(data.pantry),
+  }
+}

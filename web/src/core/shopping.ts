@@ -1,0 +1,122 @@
+import { covers, missing, pantryItems, words } from './pantry'
+import type { Recipe } from './recipe'
+
+export interface GroceryItem {
+  name: string
+  amount: string
+  aisle: string
+  isInCart: boolean
+}
+
+export interface Amount {
+  number: number | null
+  unit: string
+  name: string
+}
+
+const units: Record<string, string> = {
+  g: 'g', gram: 'g', grams: 'g', kg: 'kg', ml: 'ml', l: 'l', oz: 'oz', lb: 'lb', lbs: 'lb', pound: 'lb', pounds: 'lb',
+  cup: 'cup', cups: 'cup', tbsp: 'tbsp', tablespoon: 'tbsp', tablespoons: 'tbsp', tsp: 'tsp', teaspoon: 'tsp', teaspoons: 'tsp',
+  clove: 'clove', cloves: 'clove', can: 'can', cans: 'can', pack: 'pack', packs: 'pack', bunch: 'bunch', slice: 'slice', slices: 'slice',
+}
+const fractions: Record<string, number> = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3 }
+
+function valueOf(text: string): number | null {
+  if (/^\d*\.?\d+$/.test(text)) return Number(text)
+  const [, top, bottom] = text.match(/^(\d+)\/(\d+)$/) ?? []
+  return Number(bottom) ? Number(top) / Number(bottom) : null
+}
+
+/** "1 1/2 cups of milk" becomes 1.5, cup, milk. */
+export function parseAmount(ingredient: string): Amount {
+  const parts = ingredient
+    .toLowerCase()
+    .replace(/^[\s•~*-]+/, '')
+    .replace(/[½¼¾⅓⅔]/g, (sign) => ` ${fractions[sign]} `)
+    .replace(/(\d)(\p{L})/gu, '$1 $2')
+    .split(/\s+/)
+    .filter(Boolean)
+  let number: number | null = null
+  let value: number | null
+  while (parts.length && (value = valueOf(parts[0])) !== null) {
+    number = (number ?? 0) + value
+    parts.shift()
+  }
+  const unit = number === null ? undefined : units[parts[0]?.replace(/[.,]$/, '')]
+  if (unit) parts.shift()
+  if (parts[0] === 'of') parts.shift()
+  return { number, unit: unit ?? '', name: parts.join(' ') }
+}
+
+const keyOf = (name: string) => [...words(name)].sort().join(' ')
+
+/** Different units can't be added, so they're listed side by side: "200 g + 1 cup". */
+function total(amounts: Amount[]): string {
+  const sums = new Map<string, number>()
+  for (const { number, unit } of amounts) if (number !== null) sums.set(unit, (sums.get(unit) ?? 0) + number)
+  return [...sums].map(([unit, n]) => `${Math.round(n * 100) / 100} ${unit}`.trim()).join(' + ')
+}
+
+/** Adds up everything the recipes need that isn't at home. */
+export function shoppingList(recipes: Recipe[], pantry: string): GroceryItem[] {
+  const home = pantryItems(pantry)
+  const found = new Map<string, Amount[]>()
+  for (const ingredient of recipes.flatMap((r) => r.ingredients)) {
+    if (covers(ingredient, home)) continue
+    const amount = parseAmount(ingredient)
+    const key = keyOf(amount.name)
+    found.set(key, [...(found.get(key) ?? []), amount])
+  }
+  return [...found.values()].map((amounts) => ({
+    name: amounts[0].name,
+    amount: total(amounts),
+    aisle: aisleOf(amounts[0].name),
+    isInCart: false,
+  }))
+}
+
+export const aisles = ['Produce', 'Meat and fish', 'Dairy and eggs', 'Bakery', 'Pantry', 'Frozen', 'Other']
+
+/** Checked in order, so "peanut butter" is Pantry before "butter" is Dairy. */
+const shelves: [string, string][] = [
+  ['Frozen', 'frozen'],
+  ['Pantry', 'peanut butter|almond butter|coconut milk|soy sauce|fish sauce|oyster sauce|hot sauce|tomato paste|tomato sauce|chili oil|garlic powder|onion powder|chickpea|baking'],
+  ['Dairy and eggs', 'egg|milk|butter|cheese|yogurt|cream|parmesan|mozzarella|feta|ghee'],
+  ['Meat and fish', 'chicken|beef|pork|steak|turkey|bacon|sausage|lamb|mince|salmon|cod|tuna|shrimp|prawn|fish|ham'],
+  ['Bakery', 'bread|bun|bagel|tortilla|pita|baguette|naan'],
+  ['Pantry', 'flour|sugar|rice|pasta|noodle|spaghetti|oat|bean|lentil|oil|vinegar|sauce|miso|honey|syrup|chocolate|cocoa|vanilla|spice|cumin|paprika|cinnamon|salt|pepper flake|seed|nut|stock|broth|hummus|crumb|yeast|starch|matcha|tea|crispy'],
+  ['Produce', 'lettuce|tomato|cucumber|onion|scallion|garlic|ginger|carrot|cabbage|spinach|kale|potato|avocado|corn|cilantro|parsley|basil|chive|mint|herb|lemon|lime|orange|apple|banana|berr|pepper|jalape|chili|mushroom|broccoli|bok choy|celery|zucchini|eggplant|edamame|tofu|pumpkin|mango|sprout|dill'],
+]
+const shelfPatterns = shelves.map(([aisle, list]) => [aisle, new RegExp(`\\b(${list})`, 'i')] as const)
+
+export function aisleOf(name: string): string {
+  if (/\beggplant/i.test(name)) return 'Produce'
+  return shelfPatterns.find(([, pattern]) => pattern.test(name))?.[0] ?? 'Other'
+}
+
+/** Ingredients used by more than one of the recipes. */
+export function sharedIn(recipes: Recipe[]): { name: string; recipes: string[] }[] {
+  const uses = new Map<string, { name: string; recipes: string[] }>()
+  for (const recipe of recipes) {
+    for (const ingredient of recipe.ingredients) {
+      const { name } = parseAmount(ingredient)
+      const key = keyOf(name)
+      if (!key) continue
+      const use = uses.get(key) ?? { name, recipes: [] }
+      if (!use.recipes.includes(recipe.title)) use.recipes.push(recipe.title)
+      uses.set(key, use)
+    }
+  }
+  return [...uses.values()].filter((use) => use.recipes.length > 1)
+}
+
+/** Another recipe that needs little more than what's already being bought. */
+export function goesWell(chosen: Recipe[], all: Recipe[], pantry: string): { recipe: Recipe; extra: string[] } | null {
+  if (!chosen.length) return null
+  const bought = [pantry, ...chosen.flatMap((r) => r.ingredients).map((i) => parseAmount(i).name)].join('\n')
+  return all
+    .filter((r) => r.ingredients.length > 0 && !chosen.some((c) => c.id === r.id))
+    .map((recipe) => ({ recipe, extra: missing(recipe, bought) }))
+    .filter(({ recipe, extra }) => extra.length <= 2 && extra.length < recipe.ingredients.length)
+    .sort((a, b) => a.extra.length - b.extra.length)[0] ?? null
+}

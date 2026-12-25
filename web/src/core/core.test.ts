@@ -1,0 +1,174 @@
+import { expect, test } from 'vitest'
+import * as b from './book'
+import { addDays, monthGrid } from './days'
+import { missing } from './pantry'
+import { planWeek } from './plan'
+import { answer, opponent, startRanking } from './ranker'
+import { newRecipe, shareText, webLink } from './recipe'
+import { aisleOf, goesWell, parseAmount, sharedIn, shoppingList } from './shopping'
+import { sampleBook, withoutSamples } from '../samples'
+import { tidy } from './tidy'
+
+const bookOf = (...recipes: ReturnType<typeof newRecipe>[]) => recipes.reduce(b.saveRecipe, b.emptyBook())
+
+test('ranker finds every position in few questions', () => {
+  const ranked = Array.from({ length: 20 }, (_, i) => `r${i}`)
+  for (let target = 0; target <= 20; target++) {
+    let r = startRanking(ranked), questions = 0
+    for (let o = opponent(r); o; o = opponent(r), questions++) r = answer(r, target <= ranked.indexOf(o))
+    expect(r.low).toBe(target)
+    expect(questions).toBeLessThanOrEqual(5)
+  }
+})
+
+test('cooking moves a seedling to my bunch', () => {
+  const ramen = newRecipe({ title: 'Ramen', shelf: 'wantToTry' })
+  const book = b.markCooked(bookOf(ramen), ramen.id)
+  expect(b.recipesOn(book, 'wantToTry')).toEqual([])
+  expect(b.findRecipe(book, ramen.id)?.cookedOn.length).toBe(1)
+})
+
+test('ranked recipes come first', () => {
+  const [a, c, d] = ['Apple pie', 'Bibimbap', 'Curry'].map((title) => newRecipe({ title }))
+  let book = b.place(b.place(bookOf(a, c, d), c.id, 0), d.id, 0)
+  expect(b.recipesOn(book, 'mine').map((r) => r.title)).toEqual(['Curry', 'Bibimbap', 'Apple pie'])
+  book = b.place(book, d.id, 1)
+  expect(b.rankOf(book, d.id)).toBe(2)
+  book = b.saveRecipe(book, { ...d, shelf: 'wantToTry' })
+  expect(b.rankOf(book, d.id)).toBe(null)
+})
+
+test('logging a meal counts as cooking, and deleting it undoes that', () => {
+  const tacos = newRecipe({ title: 'Tacos', shelf: 'wantToTry' }), day = '2026-05-01'
+  let book = b.addToPlan(bookOf(tacos), [{ day, recipeId: tacos.id }])
+  book = b.logMeal(book, { id: 'm', day, title: 'Tacos', recipeId: tacos.id, photo: null })
+  expect(book.plan).toEqual([])
+  expect(b.findRecipe(book, tacos.id)).toMatchObject({ shelf: 'mine', cookedOn: [day] })
+  expect(b.deleteRecipe(book, tacos.id).meals[0].recipeId).toBe(null)
+  expect(b.findRecipe(b.deleteMeal(book, 'm'), tacos.id)?.cookedOn).toEqual([])
+})
+
+test('only what is still planned is counted', () => {
+  const r = newRecipe({ title: 'Ramen' }), day = '2026-05-10'
+  const book = b.addToPlan(bookOf(r), [-2, 0, 3].map((n) => ({ day: addDays(day, n), recipeId: r.id })))
+  expect(b.timesPlanned(book, r.id, day)).toBe(2)
+})
+
+test('backups survive a round trip and bad data is refused or cleaned', () => {
+  const r = newRecipe({ title: 'Eggs', vibes: ['lunch'], minutes: 5 })
+  const book = b.place(bookOf(r), r.id, 0)
+  expect(b.readBook(JSON.parse(JSON.stringify(book)))).toEqual(book)
+  expect(() => b.readBook({ hello: 1 })).toThrow()
+  const odd = b.readBook({ recipes: [{ title: 'X', link: 'javascript:alert(1)', vibes: ['brunch'], minutes: 'soon' }, null], ranking: ['ghost'] })
+  expect(odd.recipes[0]).toMatchObject({ link: '', vibes: [], minutes: null })
+  expect(odd.ranking).toEqual([])
+  expect(webLink('javascript:alert(1)')).toBe('')
+})
+
+test('pantry matches loose words', () => {
+  const r = newRecipe({ ingredients: ['2 salmon fillets', '3 tomatoes', '1 tbsp soy sauce', 'pinch of salt', '200g rice'] })
+  expect(missing(r, 'salmon, a few tomatoes and tomato sauce')).toEqual(['1 tbsp soy sauce', '200g rice'])
+  expect(missing(r, '').length).toBe(4)
+  expect(missing(newRecipe({ ingredients: ['1 bell pepper', 'black pepper', 'olive oil'] }), '')).toEqual(['1 bell pepper'])
+  expect(missing(newRecipe({ ingredients: ['tuna/chicken salad', '1/2 cup milk'] }), 'tuna')).toEqual(['1/2 cup milk'])
+})
+
+test('amounts are read', () => {
+  expect(parseAmount('1 1/2 cups of milk')).toEqual({ number: 1.5, unit: 'cup', name: 'milk' })
+  expect(parseAmount('200g flour')).toEqual({ number: 200, unit: 'g', name: 'flour' })
+  expect(parseAmount('½ onion')).toEqual({ number: 0.5, unit: '', name: 'onion' })
+  expect(parseAmount('~1.5 cup chickpeas')).toEqual({ number: 1.5, unit: 'cup', name: 'chickpeas' })
+  expect(parseAmount('parmesan')).toEqual({ number: null, unit: '', name: 'parmesan' })
+})
+
+test('the shopping list adds up', () => {
+  const ramen = newRecipe({ title: 'Ramen', ingredients: ['2 eggs', '2 scallions', '1 pack noodles'] })
+  const cake = newRecipe({ title: 'Cake', ingredients: ['3 eggs', '200g flour', '300 ml milk'] })
+  const list = shoppingList([ramen, cake], 'milk')
+  expect(list.map((i) => `${i.name} ${i.amount}`)).toEqual(['eggs 5', 'scallions 2', 'noodles 1 pack', 'flour 200 g'])
+  expect(list.map((i) => i.aisle)).toEqual(['Dairy and eggs', 'Produce', 'Pantry', 'Pantry'])
+  expect(sharedIn([ramen, cake]).map((s) => s.name)).toEqual(['eggs'])
+  expect(shoppingList([ramen, ramen], '')[0].amount).toBe('4')
+})
+
+test('aisles', () => {
+  const found = Object.fromEntries(['peanut butter', 'butter', 'eggplant', 'silken tofu', 'coconut milk', 'chicken', 'red onion', 'foil'].map((n) => [n, aisleOf(n)]))
+  expect(found).toEqual({
+    'peanut butter': 'Pantry', butter: 'Dairy and eggs', eggplant: 'Produce', 'silken tofu': 'Produce',
+    'coconut milk': 'Pantry', chicken: 'Meat and fish', 'red onion': 'Produce', foil: 'Other',
+  })
+})
+
+test('suggests a recipe for leftovers', () => {
+  const ramen = newRecipe({ title: 'Ramen', ingredients: ['2 eggs', '2 scallions'] })
+  const rice = newRecipe({ title: 'Egg fried rice', ingredients: ['2 eggs', '1 scallion', '200g rice'] })
+  const steak = newRecipe({ title: 'Steak', ingredients: ['1 steak'] })
+  expect(goesWell([ramen], [ramen, steak, rice], '')).toEqual({ recipe: rice, extra: ['200g rice'] })
+})
+
+test('tidies a caption with headings', () => {
+  const r = tidy(`Crispy Chili Eggs 🌶️
+Ready in 15 minutes, best breakfast ever!
+Ingredients:
+• 2 eggs
+- 1 tbsp chili oil
+rice
+Method
+1. Heat the oil
+2) Fry the eggs
+#eggs #breakfast
+https://www.instagram.com/reel/abc/`)
+  expect(r).toMatchObject({
+    title: 'Crispy Chili Eggs 🌶️', minutes: 15, vibes: ['breakfast'], source: 'instagram', shelf: 'wantToTry',
+    ingredients: ['2 eggs', '1 tbsp chili oil', 'rice'], steps: ['Heat the oil', 'Fry the eggs'],
+    link: 'https://www.instagram.com/reel/abc/',
+  })
+})
+
+test('tidies a list without headings', () => {
+  const r = tidy('Garlic pasta\n200g spaghetti\n3 cloves garlic\nBoil the pasta\n1. Fry the garlic\n2 minutes later, toss')
+  expect(r.title).toBe('Garlic pasta')
+  expect(r.ingredients).toEqual(['200g spaghetti', '3 cloves garlic'])
+  expect(r.steps).toEqual(['Boil the pasta', 'Fry the garlic'])
+  expect(r.notes).toBe('2 minutes later, toss')
+})
+
+test('tidies something spoken', () => {
+  const r = tidy('Boil 200g spaghetti for 10 minutes, then melt 3 tbsp butter with 2 cloves garlic. Toss it all together.')
+  expect(r.ingredients).toEqual(['200 g spaghetti', '3 tbsp butter', '2 cloves garlic'])
+  expect(r.steps).toEqual(['Boil 200g spaghetti for 10 minutes', 'Melt 3 tbsp butter with 2 cloves garlic', 'Toss it all together'])
+})
+
+test('a bare reel link is kept as a seedling', () => {
+  expect(tidy('https://www.instagram.com/reel/abc/')).toMatchObject({ title: 'Instagram reel', source: 'instagram', shelf: 'wantToTry' })
+  expect(tidy('https://notinstagram.com/x').source).toBe('link')
+})
+
+test('plans follow wishes', () => {
+  const book = bookOf(
+    newRecipe({ title: 'Tofu bowl', ingredients: ['tofu'], vibes: ['dinner'], minutes: 20 }),
+    newRecipe({ title: 'Spinach pasta', ingredients: ['spinach', 'pasta'], vibes: ['dinner'], minutes: 25 }),
+    newRecipe({ title: 'Cake', ingredients: ['flour'], vibes: ['dessert'], minutes: 90 }),
+    newRecipe({ title: 'An idea' }),
+  )
+  for (let shuffle = 0; shuffle < 13; shuffle++) {
+    expect(planWeek(book, 2, 'quick dinners, use up the spinach', shuffle)[0].title).toBe('Spinach pasta')
+    const picks = planWeek(book, 3, 'no tofu', shuffle).map((r) => r.title)
+    expect(picks).not.toContain('Tofu bowl')
+    expect(picks).not.toContain('An idea')
+  }
+  expect(planWeek(b.emptyBook(), 5, '')).toEqual([])
+})
+
+test('share text and month grid', () => {
+  expect(shareText(newRecipe({ title: 'Eggs', ingredients: ['2 eggs'], steps: ['Crack', 'Fry'] }))).toBe('Eggs\n\n• 2 eggs\n\n1. Crack\n2. Fry')
+  const grid = monthGrid(2026, 11)
+  expect(grid.slice(0, 3)).toEqual([null, null, '2026-12-01'])
+  expect(grid.at(-1)).toBe('2026-12-31')
+})
+
+test('clearing the samples keeps what the user added', () => {
+  const mine = newRecipe({ title: 'Mine' })
+  const left = withoutSamples(b.saveRecipe(sampleBook(), mine))
+  expect(left).toEqual({ ...b.emptyBook(), recipes: [mine] })
+})
