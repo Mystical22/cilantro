@@ -8,6 +8,7 @@ import { isSample, withoutSamples } from '../samples'
 import { change, useStore } from '../store'
 import { BasketButton, Confirm } from '../ui'
 import { words } from '../words'
+import { ScheduleButton } from './Schedule'
 
 export function Garden({ shelf }: { shelf: Shelf }) {
   const { book } = useStore()
@@ -73,7 +74,10 @@ function Dish({ recipe, rank }: { recipe: Recipe; rank: number | null }) {
         <span className="dish-title">{recipe.title}</span>
         {detail && <span className="small">{detail}</span>}
       </a>
-      <BasketButton recipe={recipe} />
+      <div className="corner">
+        <ScheduleButton recipe={recipe} isSmall />
+        <BasketButton recipe={recipe} />
+      </div>
     </div>
   )
 }

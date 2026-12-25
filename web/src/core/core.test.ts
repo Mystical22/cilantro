@@ -56,6 +56,7 @@ test('only what is still planned is counted', () => {
   const r = newRecipe({ title: 'Ramen' }), day = '2026-05-10'
   const book = b.addToPlan(bookOf(r), [-2, 0, 3].map((n) => ({ day: addDays(day, n), slot: 'dinner' as const, recipeId: r.id })))
   expect(b.timesPlanned(book, r.id, day)).toBe(2)
+  expect(b.nextPlanned(book, r.id, addDays(day, 1))?.day).toBe(addDays(day, 3))
 })
 
 test('backups survive a round trip and bad data is refused or cleaned', () => {

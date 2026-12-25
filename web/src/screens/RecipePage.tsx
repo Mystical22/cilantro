@@ -10,6 +10,7 @@ import { change, useStore } from '../store'
 import { AddToList, Back, Confirm, go, Sheet, useRecipe, useTask } from '../ui'
 import { summary, words } from '../words'
 import { RecipeForm, TidyForm } from './Forms'
+import { ScheduleButton } from './Schedule'
 
 export function RecipePage({ id }: { id: string }) {
   const { book } = useStore()
@@ -38,6 +39,7 @@ export function RecipePage({ id }: { id: string }) {
         )}
         <div className="actions">
           {recipe.link && <a className="quiet" href={recipe.link} target="_blank" rel="noreferrer">{recipe.source === 'instagram' ? 'Watch the reel' : 'Open the link'}</a>}
+          <ScheduleButton recipe={recipe} />
           <AddToList recipe={recipe} />
           <button className="quiet" onClick={() => setOpen('share')}>Share</button>
           <button className="quiet" onClick={() => setOpen('edit')}>Edit</button>

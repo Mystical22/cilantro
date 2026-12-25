@@ -6,7 +6,7 @@ import { CutOut, isCutOut, openPhoto, save as savedPicture } from '../CutOut'
 import { deletePhoto, savePhoto, usePhoto } from '../photos'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
-import { Confirm, RecipeRow, Sheet, useTask } from '../ui'
+import { Confirm, MonthTop, RecipeRow, Sheet, useTask } from '../ui'
 import { words } from '../words'
 
 export function Harvest() {
@@ -17,7 +17,6 @@ export function Harvest() {
   const [deleting, setDeleting] = useState<Meal>()
   const details = useRef<HTMLElement>(null)
 
-  const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1))
   const meals = mealsOn(book, day), plan = planOn(book, day)
   function pick(d: string) {
     setDay(d)
@@ -29,12 +28,7 @@ export function Harvest() {
       <h1 className="sr">{words.harvest}</h1>
       <div className="harvest">
         <section className="calendar" aria-label="Calendar">
-          <div className="month">
-            <button className="quiet" aria-label="Previous month" onClick={() => move(-1)}>←</button>
-            <h2 aria-live="polite">{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
-            <button className="quiet" aria-label="Next month" onClick={() => move(1)}>→</button>
-          </div>
-          <div className="weekdays" aria-hidden>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
+          <MonthTop month={month} onChange={setMonth} />
           <div className="days">
             {monthGrid(month.getFullYear(), month.getMonth()).map((d, i) => {
               if (!d) return <span key={i} className="blank" />

@@ -75,6 +75,8 @@ export const words = {
   shopDetail: "One list for everything you're cooking",
   shop: 'Bundle my list',
   addToList: 'Add to groceries',
+  schedule: 'Schedule',
+  pickDay: 'Pick a day',
   onList: 'On your grocery list',
   haveAll: 'You have it all',
 

@@ -110,6 +110,10 @@ export const addToPlan = (book: Book, meals: Omit<PlannedMeal, 'id'>[]): Book =>
     .map((m) => ({ ...m, id: newId() }))],
 })
 
+/** The soonest time a recipe is still planned. */
+export const nextPlanned = (book: Book, recipeId: string, from = today()): PlannedMeal | undefined =>
+  book.plan.filter((p) => p.recipeId === recipeId && p.day >= from).sort((a, b) => a.day.localeCompare(b.day))[0]
+
 export function movePlanned(book: Book, id: string, day: string, slot: Slot): Book {
   const meal = book.plan.find((p) => p.id === id)
   if (!meal || (meal.day === day && meal.slot === slot)) return book

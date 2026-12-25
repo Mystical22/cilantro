@@ -113,8 +113,23 @@ export function BasketButton({ recipe }: { recipe: Recipe }) {
     </svg>
   )
   return isListed
-    ? <a className="basket-button listed" href="#/kitchen/groceries" data-tip={tip} aria-label={`${recipe.title}: ${tip}`}>{basket}</a>
-    : <button className="basket-button" data-tip={tip} aria-label={`${tip}: ${recipe.title}`} onClick={() => change((b) => addToGroceries(b, recipe.id))}>{basket}</button>
+    ? <a className="corner-button on" href="#/kitchen/groceries" data-tip={tip} aria-label={`${recipe.title}: ${tip}`}>{basket}</a>
+    : <button className="corner-button" data-tip={tip} aria-label={`${tip}: ${recipe.title}`} onClick={() => change((b) => addToGroceries(b, recipe.id))}>{basket}</button>
+}
+
+/** The name of the month, arrows to turn the page, and the weekdays. */
+export function MonthTop({ month, onChange }: { month: Date; onChange: (month: Date) => void }) {
+  const move = (by: number) => onChange(new Date(month.getFullYear(), month.getMonth() + by, 1))
+  return (
+    <>
+      <div className="month">
+        <button className="quiet" aria-label="Previous month" onClick={() => move(-1)}>←</button>
+        <h2 aria-live="polite">{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+        <button className="quiet" aria-label="Next month" onClick={() => move(1)}>→</button>
+      </div>
+      <div className="weekdays" aria-hidden>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
+    </>
+  )
 }
 
 export function Back({ to, children }: { to: string; children: ReactNode }) {
