@@ -99,6 +99,24 @@ export function AddToList({ recipe }: { recipe: Recipe }) {
   return <button className="quiet" aria-label={`${words.addToList}: ${recipe.title}`} onClick={() => change((b) => addToGroceries(b, recipe.id))}>{words.addToList}</button>
 }
 
+/** The same as a small basket for the corner of a recipe card. Its name shows on hover. */
+export function BasketButton({ recipe }: { recipe: Recipe }) {
+  const { book } = useStore()
+  if (!recipe.ingredients.length) return null
+  const isListed = book.shopFor.includes(recipe.id)
+  if (!isListed && !missing(recipe, book.pantry).length) return null
+  const tip = isListed ? words.onList : words.addToList
+  const basket = (
+    <svg viewBox="0 0 28 28" aria-hidden>
+      <path d="M4 12h20l-2.4 11.5H6.4zM9 12l4-7.5M19 12l-4-7.5" />
+      <path d={isListed ? 'M10.5 17.5l2.6 2.7 4.6-5' : 'M14 14.6v6.4M10.8 17.8h6.4'} />
+    </svg>
+  )
+  return isListed
+    ? <a className="basket-button listed" href="#/kitchen/groceries" data-tip={tip} aria-label={`${recipe.title}: ${tip}`}>{basket}</a>
+    : <button className="basket-button" data-tip={tip} aria-label={`${tip}: ${recipe.title}`} onClick={() => change((b) => addToGroceries(b, recipe.id))}>{basket}</button>
+}
+
 export function Back({ to, children }: { to: string; children: ReactNode }) {
   return <a className="quiet back" href={`#${to}`}><span aria-hidden>←</span> {children}</a>
 }

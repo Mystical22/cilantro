@@ -6,7 +6,7 @@ import { Pile } from '../Pile'
 import { DishPicture } from '../pictures'
 import { isSample, withoutSamples } from '../samples'
 import { change, useStore } from '../store'
-import { AddToList, Confirm } from '../ui'
+import { BasketButton, Confirm } from '../ui'
 import { words } from '../words'
 
 export function Garden({ shelf }: { shelf: Shelf }) {
@@ -73,7 +73,7 @@ function Dish({ recipe, rank }: { recipe: Recipe; rank: number | null }) {
         <span className="dish-title">{recipe.title}</span>
         {detail && <span className="small">{detail}</span>}
       </a>
-      <AddToList recipe={recipe} />
+      <BasketButton recipe={recipe} />
     </div>
   )
 }
