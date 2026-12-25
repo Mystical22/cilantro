@@ -18,6 +18,8 @@ npm run dev
 - on iPhone, use Share, then Add to Home Screen. Safari can clear sites that sit unused for a week, but not ones on the Home Screen
 - it works offline after a visit or two
 - there's no AI on the website. Tidying, planning and shopping are plain code in `web/src/core`
+- the week is planned by dragging dishes onto breakfast, lunch and dinner. The dragging is in `web/src/drag.ts` and works with a mouse, fingers, or by tapping the dish and then the meal
+- a recipe can be added to the grocery list from its card. What's already on the list stays, and shared ingredients add up
 - my own recipes are in `web/my-recipes.json`, which git ignores. Visitors see samples
 
 ## iPhone app
