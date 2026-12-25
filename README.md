@@ -37,7 +37,16 @@ Colors and fonts are all in `web/src/style.css` (app: `Cilantro/Theme.swift`), b
 
 The iPhone app still has the older dark look.
 
-The drawings are code, in `web/art/draw.js`. After changing one, run `python3 web/art/render.py` (needs Chrome and Pillow). `web/src/core/pictures.ts` picks the drawing for an ingredient or dish.
+The drawings are code, in `web/art/draw.js`. After changing one, run `python3 web/art/render.py` (needs Chrome and Pillow). `web/src/core/pictures.ts` picks the drawing for an ingredient.
+
+## Paintings of new recipes
+
+Every new recipe gets its own picture. `web/src/paint/dish.ts` works out what kind of dish it is from the name and ingredients, picks some crockery, and arranges pieces of the ingredients on it. It shares its brushes (`brush.js`) with the drawings above, so they match.
+
+- it's plain code running in the browser, so it's free, private and works offline
+- the same recipe always gets the same picture. "Paint it fresh" makes another one
+- to teach it an ingredient, add to `pieces`. To teach it a dish, add to `kinds` and draw it in `paintDish`
+- your own photo always wins over the painting
 
 ## Meal photos
 
