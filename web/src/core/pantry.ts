@@ -4,7 +4,7 @@ import type { Recipe } from './recipe'
 const filler = new Set(
   ('a an of the some few half bag box can tin jar bunch pack piece cup tbsp tsp tablespoon teaspoon g kg ml l oz lb ' +
     'pound gram clove fresh large small medium big about approx lot little left leftover chopped sliced diced minced melted ' +
-    'drained to taste for or i have my bit handful pinch slice one two three four five six couple several').split(' '),
+    'drained smooth pure to taste for or i have my bit handful pinch slice one two three four five six couple several').split(' '),
 )
 const staples = new Set(['salt', 'pepper', 'water', 'oil'])
 const plain = new Set('veg vegetable olive neutral cooking black white ground sea kosher cold warm hot boiling'.split(' '))

@@ -32,6 +32,9 @@ export function parseAmount(ingredient: string): Amount {
   const parts = ingredient
     .toLowerCase()
     .replace(/^[\s•~*-]+/, '')
+    // "onion, finely chopped (optional)" is still just an onion at the shop.
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/(\p{L}),.*$/u, '$1')
     .replace(/[½¼¾⅓⅔]/g, (sign) => ` ${fractions[sign]} `)
     .replace(/(\d)(\p{L})/gu, '$1 $2')
     .split(/\s+/)
@@ -50,11 +53,18 @@ export function parseAmount(ingredient: string): Amount {
 
 const keyOf = (name: string) => [...words(name)].sort().join(' ')
 
+/** 0.33 reads better as 1/3. */
+function neat(n: number): string {
+  const whole = Math.floor(n + 0.01)
+  const part = ['1/4', '1/3', '1/2', '2/3', '3/4'].find((f) => Math.abs(valueOf(f)! - (n - whole)) < 0.01)
+  return part ? `${whole || ''} ${part}`.trim() : String(Math.round(n * 100) / 100)
+}
+
 /** Different units can't be added, so they're listed side by side: "200 g + 1 cup". */
 function total(amounts: Amount[]): string {
   const sums = new Map<string, number>()
   for (const { number, unit } of amounts) if (number !== null) sums.set(unit, (sums.get(unit) ?? 0) + number)
-  return [...sums].map(([unit, n]) => `${Math.round(n * 100) / 100} ${unit}`.trim()).join(' + ')
+  return [...sums].map(([unit, n]) => `${neat(n)} ${unit}`.trim()).join(' + ')
 }
 
 /** Adds up everything the recipes need that isn't at home. */

@@ -172,3 +172,11 @@ test('clearing the samples keeps what the user added', () => {
   const left = withoutSamples(b.saveRecipe(sampleBook(), mine))
   expect(left).toEqual({ ...b.emptyBook(), recipes: [mine] })
 })
+
+test('grocery names drop prep notes and amounts read well', () => {
+  const a = newRecipe({ title: 'A', ingredients: ['24 oz silken tofu, drained (about two packs)', '⅓ cup pure maple syrup', '2 tbsp smooth peanut butter'] })
+  const c = newRecipe({ title: 'B', ingredients: ['1 1/2 cups maple syrup', '1/2 cup peanut butter', '6.3 oz chocolate'] })
+  expect(shoppingList([a, c], '').map((i) => `${i.name}: ${i.amount}`)).toEqual([
+    'silken tofu: 24 oz', 'pure maple syrup: 1.83 cup', 'smooth peanut butter: 2 tbsp + 1/2 cup', 'chocolate: 6.3 oz',
+  ])
+})
