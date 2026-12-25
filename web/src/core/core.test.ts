@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest'
 import * as b from './book'
-import { addDays, monthGrid } from './days'
+import { addDays, monthGrid, today } from './days'
 import { findDish } from './cutout'
 import { missing } from './pantry'
 import { bannerDrawings, drawingOf, drawingOfDish } from './pictures'
 import { kindOf, paintDish } from '../paint/dish'
-import { planWeek } from './plan'
+import { fillWeek, planWeek } from './plan'
+import { addToGroceries, shopFor } from './groceries'
 import { answer, opponent, startRanking } from './ranker'
 import { newRecipe, shareText, webLink } from './recipe'
 import { aisleOf, goesWell, parseAmount, sharedIn, shoppingList } from './shopping'
@@ -43,7 +44,7 @@ test('ranked recipes come first', () => {
 
 test('logging a meal counts as cooking, and deleting it undoes that', () => {
   const tacos = newRecipe({ title: 'Tacos', shelf: 'wantToTry' }), day = '2026-05-01'
-  let book = b.addToPlan(bookOf(tacos), [{ day, recipeId: tacos.id }])
+  let book = b.addToPlan(bookOf(tacos), [{ day, slot: 'dinner', recipeId: tacos.id }])
   book = b.logMeal(book, { id: 'm', day, title: 'Tacos', recipeId: tacos.id, photo: null })
   expect(book.plan).toEqual([])
   expect(b.findRecipe(book, tacos.id)).toMatchObject({ shelf: 'mine', cookedOn: [day] })
@@ -53,7 +54,7 @@ test('logging a meal counts as cooking, and deleting it undoes that', () => {
 
 test('only what is still planned is counted', () => {
   const r = newRecipe({ title: 'Ramen' }), day = '2026-05-10'
-  const book = b.addToPlan(bookOf(r), [-2, 0, 3].map((n) => ({ day: addDays(day, n), recipeId: r.id })))
+  const book = b.addToPlan(bookOf(r), [-2, 0, 3].map((n) => ({ day: addDays(day, n), slot: 'dinner' as const, recipeId: r.id })))
   expect(b.timesPlanned(book, r.id, day)).toBe(2)
 })
 
@@ -237,4 +238,29 @@ test('the pile on the first page follows the cooking of the week, a little at a 
   expect(curry(6)).toBeLessThan(8)
   expect(curry(8)).toBeGreaterThanOrEqual(curry(6))
   expect(bannerDrawings(b.emptyBook(), 8)).toEqual([])
+})
+
+test('adding a recipe to the grocery list keeps what is already there', () => {
+  const soup = newRecipe({ title: 'Soup', ingredients: ['2 carrots', '1 onion'] }), stew = newRecipe({ title: 'Stew', ingredients: ['3 carrots', '1 potato'] })
+  let book = addToGroceries(bookOf(soup, stew), soup.id)
+  book = { ...book, groceries: book.groceries.map((g) => ({ ...g, isInCart: true })) }
+  book = addToGroceries(addToGroceries(book, stew.id), stew.id)
+  expect(book.groceries.map((g) => [g.name, g.amount, g.isInCart])).toEqual([['carrots', '5', false], ['onion', '1', true], ['potato', '1', false]])
+  expect(shopFor(book, [soup.id]).groceries.map((g) => g.name)).toEqual(['carrots', 'onion'])
+  expect(b.deleteRecipe(book, stew.id).shopFor).toEqual([soup.id])
+})
+
+test('meals on the plan can be moved, and filling leaves them alone', () => {
+  const eggs = newRecipe({ title: 'Eggs', vibes: ['breakfast'], ingredients: ['egg'] }), curry = newRecipe({ title: 'Curry', vibes: ['dinner'], ingredients: ['pumpkin'] })
+  const day = today(), days = [0, 1, 2].map((n) => addDays(day, n))
+  let book = b.addToPlan(bookOf(eggs, curry), [{ day, slot: 'lunch', recipeId: curry.id }, { day, slot: 'dinner', recipeId: curry.id }])
+  book = b.movePlanned(book, book.plan[0].id, days[1], 'breakfast')
+  expect(b.planFor(book, days[1], 'breakfast')).toHaveLength(1)
+  expect(b.planFor(book, day, 'lunch')).toEqual([])
+  expect(b.movePlanned(book, b.planFor(book, day, 'dinner')[0].id, days[1], 'breakfast').plan).toHaveLength(1)
+  const added = fillWeek(book, days, ['breakfast', 'dinner'], '')
+  expect(added.map((p) => [p.day, p.slot, p.recipeId])).toEqual([[days[0], 'breakfast', eggs.id], [days[2], 'breakfast', eggs.id], [days[1], 'dinner', curry.id], [days[2], 'dinner', curry.id]])
+  const old = b.readBook({ ...book, plan: [{ id: 'x', day, recipeId: eggs.id }], shopFor: undefined })
+  expect(old.plan[0].slot).toBe('breakfast')
+  expect(old.shopFor).toEqual([])
 })

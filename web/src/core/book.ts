@@ -11,9 +11,14 @@ export interface Meal {
   photo: string | null
 }
 
+/** The meals of a day that can be planned. */
+export const slots = ['breakfast', 'lunch', 'dinner'] as const
+export type Slot = (typeof slots)[number]
+
 export interface PlannedMeal {
   id: string
   day: string
+  slot: Slot
   recipeId: string
 }
 
@@ -25,12 +30,14 @@ export interface Book {
   meals: Meal[]
   plan: PlannedMeal[]
   groceries: GroceryItem[]
+  /** The recipes the grocery list was made for. */
+  shopFor: string[]
   /** What's at home, in the user's own words. */
   pantry: string
 }
 
 export const emptyBook = (): Book => ({
-  recipes: [], ranking: [], meals: [], plan: [], groceries: [], pantry: '',
+  recipes: [], ranking: [], meals: [], plan: [], groceries: [], shopFor: [], pantry: '',
 })
 
 export const findRecipe = (book: Book, id: string | null) => book.recipes.find((r) => r.id === id)
@@ -59,6 +66,7 @@ export const deleteRecipe = (book: Book, id: string): Book => ({
   recipes: book.recipes.filter((r) => r.id !== id),
   ranking: book.ranking.filter((r) => r !== id),
   plan: book.plan.filter((p) => p.recipeId !== id),
+  shopFor: book.shopFor.filter((r) => r !== id),
   meals: book.meals.map((m) => (m.recipeId === id ? { ...m, recipeId: null } : m)),
 })
 
@@ -86,16 +94,30 @@ export const latestPhoto = (book: Book, recipeId: string) =>
   book.meals.filter((m) => m.recipeId === recipeId && m.photo).sort((a, b) => b.day.localeCompare(a.day))[0]?.photo ?? null
 
 export const mealsOn = (book: Book, day: string) => book.meals.filter((m) => m.day === day)
-export const planOn = (book: Book, day: string) => book.plan.filter((p) => p.day === day)
+export const planOn = (book: Book, day: string) =>
+  book.plan.filter((p) => p.day === day).sort((a, b) => slots.indexOf(a.slot) - slots.indexOf(b.slot))
+export const planFor = (book: Book, day: string, slot: Slot) => book.plan.filter((p) => p.day === day && p.slot === slot)
 
 /** How often a recipe is still to be cooked, from today on. */
 export const timesPlanned = (book: Book, id: string, from = today()) =>
   book.plan.filter((p) => p.recipeId === id && p.day >= from).length
 
-export const addToPlan = (book: Book, meals: { day: string; recipeId: string }[]): Book => ({
+/** The same dish only goes on a meal once. */
+export const addToPlan = (book: Book, meals: Omit<PlannedMeal, 'id'>[]): Book => ({
   ...book,
-  plan: [...book.plan, ...meals.map((m) => ({ ...m, id: newId() }))],
+  plan: [...book.plan, ...meals
+    .filter((m) => !planFor(book, m.day, m.slot).some((p) => p.recipeId === m.recipeId))
+    .map((m) => ({ ...m, id: newId() }))],
 })
+
+export function movePlanned(book: Book, id: string, day: string, slot: Slot): Book {
+  const meal = book.plan.find((p) => p.id === id)
+  if (!meal || (meal.day === day && meal.slot === slot)) return book
+  const rest = removeFromPlan(book, [id])
+  return planFor(rest, day, slot).some((p) => p.recipeId === meal.recipeId) ? rest : { ...rest, plan: [...rest.plan, { ...meal, day, slot }] }
+}
+
+export const removeFromPlan = (book: Book, ids: string[]): Book => ({ ...book, plan: book.plan.filter((p) => !ids.includes(p.id)) })
 
 /** A meal made from a saved recipe also counts as cooking it, and ticks it off that day's plan. */
 export function logMeal(book: Book, meal: Meal): Book {
@@ -153,10 +175,13 @@ export function readBook(data: any): Book {
     })),
     plan: list(data.plan).filter((p) => p && text(p.day) && known.has(p.recipeId)).map((p) => ({
       id: text(p.id) || newId(), day: p.day, recipeId: p.recipeId,
+      // Plans from before there were meals go where the recipe fits.
+      slot: slots.find((s) => s === p.slot) ?? slots.findLast((s) => recipes.find((r) => r.id === p.recipeId)?.vibes.includes(s)) ?? 'dinner',
     })),
     groceries: list(data.groceries).filter((g) => g && text(g.name)).map((g) => ({
       name: g.name, amount: text(g.amount), aisle: text(g.aisle) || 'Other', isInCart: g.isInCart === true,
     })),
+    shopFor: strings(data.shopFor).filter((id) => known.has(id)),
     pantry: text(data.pantry),
   }
 }

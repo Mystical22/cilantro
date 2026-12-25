@@ -7,7 +7,7 @@ import { DishPicture, IngredientDrawing } from '../pictures'
 import { drawCard, sendFile, sendText } from '../card'
 import { isSample } from '../samples'
 import { change, useStore } from '../store'
-import { Back, Confirm, go, Sheet, useRecipe, useTask } from '../ui'
+import { AddToList, Back, Confirm, go, Sheet, useRecipe, useTask } from '../ui'
 import { summary, words } from '../words'
 import { RecipeForm, TidyForm } from './Forms'
 
@@ -38,6 +38,7 @@ export function RecipePage({ id }: { id: string }) {
         )}
         <div className="actions">
           {recipe.link && <a className="quiet" href={recipe.link} target="_blank" rel="noreferrer">{recipe.source === 'instagram' ? 'Watch the reel' : 'Open the link'}</a>}
+          <AddToList recipe={recipe} />
           <button className="quiet" onClick={() => setOpen('share')}>Share</button>
           <button className="quiet" onClick={() => setOpen('edit')}>Edit</button>
           <button className="quiet" onClick={() => setOpen('delete')}>Delete</button>

@@ -1,0 +1,154 @@
+import { useState } from 'react'
+import { addToPlan, findRecipe, movePlanned, planFor, removeFromPlan, slots, type Slot } from '../core/book'
+import { addDays, dateOf, longDay, today } from '../core/days'
+import { fillWeek } from '../core/plan'
+import type { Recipe } from '../core/recipe'
+import { sharedIn } from '../core/shopping'
+import { useDrag } from '../drag'
+import { DishPicture } from '../pictures'
+import { change, useStore } from '../store'
+import { Back } from '../ui'
+import { listed, words } from '../words'
+
+/** A recipe picked from the row, or a meal that's already on the plan. */
+interface Picked { recipeId: string; planId?: string }
+
+export function Plan() {
+  const { book } = useStore()
+  const [start, setStart] = useState(today)
+  const [search, setSearch] = useState('')
+  const [picked, setPicked] = useState<Picked | null>(null)
+  const [spot, setSpot] = useState<{ day: string; slot: Slot } | null>(null)
+  const [wishes, setWishes] = useState('')
+  const [fills, setFills] = useState<Slot[]>(['dinner'])
+  const [shuffle, setShuffle] = useState(0)
+  const [filled, setFilled] = useState<string[]>([])
+  const [note, setNote] = useState('')
+
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
+  const week = book.plan.filter((p) => days.includes(p.day))
+  const title = (id: string) => findRecipe(book, id)?.title ?? ''
+  const wanted = search.trim().toLowerCase()
+  const options = book.recipes
+    .filter((r) => !wanted || [r.title, ...r.vibes, ...r.ingredients].some((t) => t.toLowerCase().includes(wanted)))
+    .sort((a, b) => (spot ? Number(b.vibes.includes(spot.slot)) - Number(a.vibes.includes(spot.slot)) : 0) || a.title.localeCompare(b.title))
+  const shared = sharedIn([...new Set(week.map((p) => p.recipeId))].map((id) => findRecipe(book, id)).filter((r) => r !== undefined))
+
+  function put({ recipeId, planId }: Picked, day: string, slot: Slot) {
+    change((b) => (planId ? movePlanned(b, planId, day, slot) : addToPlan(b, [{ day, slot, recipeId }])))
+    setNote(`${title(recipeId)}: ${longDay(day)}, ${slot}.`)
+    setPicked(null)
+    setSpot(null)
+  }
+  function remove(planId: string) {
+    setNote(`${title(book.plan.find((p) => p.id === planId)?.recipeId ?? '')} is off the plan.`)
+    change((b) => removeFromPlan(b, [planId]))
+    setPicked(null)
+  }
+  const { grab, dragged, over, ghost } = useDrag<Picked>((item, target) => {
+    if (target === 'tray') return item.planId ? remove(item.planId) : undefined
+    const [day, slot] = target.split(' ')
+    put(item, day, slot as Slot)
+  })
+
+  /** Fills the gaps. Doing it again swaps out only what it put there last time. */
+  function fill() {
+    const cleared = removeFromPlan(book, filled)
+    const added = fillWeek(cleared, days, fills, wishes, shuffle)
+    const next = addToPlan(cleared, added)
+    change(() => next)
+    setFilled(next.plan.slice(cleared.plan.length).map((p) => p.id))
+    setShuffle(shuffle + 1)
+    setNote(added.length ? '' : book.recipes.length ? 'Nothing to fill in. The meals you chose are taken, or nothing fits your wishes.' : 'Add a recipe or two first.')
+  }
+  const hasFilled = filled.some((id) => week.some((p) => p.id === id))
+
+  function tapSlot(day: string, slot: Slot) {
+    if (picked) return put(picked, day, slot)
+    setSpot(spot?.day === day && spot.slot === slot ? null : { day, slot })
+  }
+  function tapOption(recipe: Recipe) {
+    if (spot) return put({ recipeId: recipe.id }, spot.day, spot.slot)
+    setPicked(picked?.recipeId === recipe.id && !picked.planId ? null : { recipeId: recipe.id })
+  }
+  const hint = picked ? `${title(picked.recipeId)}: now tap a meal.` : spot ? `${longDay(spot.day)}, ${spot.slot}: pick a dish.` : words.planHint
+
+  return (
+    <div className={`plan ${dragged ? 'is-dragging' : ''}`}>
+      <Back to="/kitchen">{words.kitchen}</Back>
+      <h1>{words.planTitle}</h1>
+
+      <section className="tray" data-drop="tray" aria-label="Your recipes">
+        <div className="tray-top">
+          <p aria-live="polite">{dragged?.planId ? 'Drop it here to take it off the plan.' : hint}</p>
+          {picked?.planId && <button className="quiet" onClick={() => remove(picked.planId!)}>Remove</button>}
+          {(picked || spot) && <button className="quiet" onClick={() => { setPicked(null); setSpot(null) }}>Cancel</button>}
+          <input type="search" aria-label="Search recipes" placeholder="Search dishes" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <div className="options">
+          {options.map((r) => (
+            <button key={r.id} className="option" aria-pressed={picked?.recipeId === r.id && !picked.planId} onClick={() => tapOption(r)}
+              onPointerDown={grab({ recipeId: r.id }, !matchMedia('(min-width: 800px)').matches)}>
+              <DishPicture title={r.title} recipeId={r.id} />
+              <span>{r.title}</span>
+            </button>
+          ))}
+          {!options.length && <p className="small">{book.recipes.length ? words.noMatch : 'Add a recipe first.'}</p>}
+        </div>
+      </section>
+
+      <section>
+        <div className="week-top">
+          <button className="quiet" aria-label="Previous week" onClick={() => setStart(addDays(start, -7))}>←</button>
+          <button className="quiet" aria-label="Next week" onClick={() => setStart(addDays(start, 7))}>→</button>
+          <h2 aria-live="polite">{shortDay(days[0])} to {shortDay(days[6])}</h2>
+          {start !== today() && <button className="quiet now" onClick={() => setStart(today())}>Today</button>}
+        </div>
+        <div className="week">
+          {days.map((day) => (
+            <div key={day} className="week-day" role="group" aria-label={longDay(day)}>
+              <h3 aria-current={day === today() ? 'date' : undefined}><span>{dateOf(day).toLocaleDateString(undefined, { weekday: 'short' })}</span> {dateOf(day).getDate()}</h3>
+              {slots.map((slot) => {
+                const drop = `${day} ${slot}`, meals = planFor(book, day, slot)
+                return (
+                  <div key={slot} data-drop={drop} className={`slot ${over === drop ? 'over' : ''} ${spot?.day === day && spot.slot === slot ? 'chosen' : ''} ${meals.length ? '' : 'is-empty'}`}>
+                    <button className="slot-name" aria-label={`Add to ${longDay(day)}, ${slot}`} onClick={() => tapSlot(day, slot)}><span>{slot}</span><span aria-hidden>+</span></button>
+                    {meals.map((p) => (
+                      <button key={p.id} className="planned-dish" aria-pressed={picked?.planId === p.id} aria-label={`${title(p.recipeId)}, ${longDay(day)}, ${slot}. Move or remove`}
+                        onPointerDown={grab({ recipeId: p.recipeId, planId: p.id })}
+                        onClick={() => { setSpot(null); setPicked(picked?.planId === p.id ? null : { recipeId: p.recipeId, planId: p.id }) }}>
+                        <DishPicture title={title(p.recipeId)} recipeId={p.recipeId} />
+                        <span>{title(p.recipeId)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+        </div>
+        <p role="status" className="small">{note}</p>
+        {shared.length > 0 && <p>Used more than once, so prep it together: {listed(shared)}.</p>}
+        {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your Harvest</a> or <a className="inline" href="#/kitchen/groceries">shop for it</a>.</p>}
+      </section>
+
+      <section className="fill">
+        <h2>{words.fillTitle}</h2>
+        <div className="chips" role="group" aria-label="Meals to fill">
+          {slots.map((s) => <button key={s} className="chip" aria-pressed={fills.includes(s)} onClick={() => setFills(fills.includes(s) ? fills.filter((x) => x !== s) : [...fills, s])}>{s}</button>)}
+        </div>
+        <label>Wishes
+          <textarea rows={2} value={wishes} placeholder="Quick dinners, use up the spinach, no tofu..." onChange={(e) => setWishes(e.target.value)} />
+        </label>
+        <div className="actions">
+          <button className="cut" disabled={!fills.length} onClick={fill}>{hasFilled ? words.replan : words.plan}</button>
+          {hasFilled && <button className="quiet" onClick={() => { change((b) => removeFromPlan(b, filled)); setFilled([]) }}>Take those out</button>}
+        </div>
+      </section>
+
+      {dragged && <div className="ghost" ref={ghost} aria-hidden><DishPicture title={title(dragged.recipeId)} recipeId={dragged.recipeId} /></div>}
+    </div>
+  )
+}
+
+const shortDay = (day: string) => dateOf(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })

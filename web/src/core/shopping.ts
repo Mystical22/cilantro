@@ -67,6 +67,18 @@ function total(amounts: Amount[]): string {
   return [...sums].map(([unit, n]) => `${neat(n)} ${unit}`.trim()).join(' + ')
 }
 
+/** Puts two lists together, adding up what's on both. */
+export function joinLists(first: GroceryItem[], second: GroceryItem[]): GroceryItem[] {
+  const added = new Map(second.map((g) => [keyOf(g.name), g]))
+  const joined = first.map((g) => {
+    const more = added.get(keyOf(g.name))
+    if (!more) return g
+    added.delete(keyOf(g.name))
+    return { ...g, amount: total(`${g.amount} + ${more.amount}`.split(' + ').map(parseAmount)) }
+  })
+  return [...joined, ...added.values()]
+}
+
 /** Adds up everything the recipes need that isn't at home. */
 export function shoppingList(recipes: Recipe[], pantry: string): GroceryItem[] {
   const home = pantryItems(pantry)

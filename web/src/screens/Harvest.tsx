@@ -73,7 +73,7 @@ export function Harvest() {
             const recipe = findRecipe(book, p.recipeId)
             return recipe && (
               <div key={p.id}>
-                <RecipeRow recipe={recipe} />
+                <RecipeRow recipe={recipe} note={p.slot} />
                 <button className="quiet" aria-label={`Remove ${recipe.title} from plan`}
                   onClick={() => change((b) => ({ ...b, plan: b.plan.filter((x) => x.id !== p.id) }))}>Remove from plan</button>
               </div>

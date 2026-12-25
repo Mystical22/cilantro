@@ -1,5 +1,6 @@
 import { addToPlan, deleteRecipe, emptyBook, place, saveRecipe, type Book } from './core/book'
 import { addDays, today } from './core/days'
+import { shopFor } from './core/groceries'
 import { newRecipe, type Recipe } from './core/recipe'
 
 export const isSample = (recipe: Recipe) => recipe.id.startsWith('sample-')
@@ -8,7 +9,8 @@ const pantry = 'eggs, scallions, soy sauce, sugar, oats'
 /** Takes the samples out and leaves everything the user added. */
 export function withoutSamples(book: Book): Book {
   const left = book.recipes.filter(isSample).reduce((b, r) => deleteRecipe(b, r.id), book)
-  return { ...left, meals: left.meals.filter((m) => !m.id.startsWith('sample-')), groceries: [], pantry: book.pantry === pantry ? '' : book.pantry }
+  const listed = book.shopFor.some((id) => id.startsWith('sample-')) ? shopFor(left, left.shopFor) : left
+  return { ...listed, meals: left.meals.filter((m) => !m.id.startsWith('sample-')), pantry: book.pantry === pantry ? '' : book.pantry }
 }
 
 /** What a first-time visitor sees. */
@@ -63,7 +65,7 @@ export function sampleBook(): Book {
   ]
   let book = recipes.reduce(saveRecipe, emptyBook())
   for (const id of ['sample-pancakes', 'sample-eggs', 'sample-noodles']) book = place(book, id, 0)
-  book = addToPlan(book, [{ day: today(), recipeId: 'sample-rice' }, { day: addDays(today(), 1), recipeId: 'sample-eggs' }])
+  book = addToPlan(book, [{ day: today(), slot: 'dinner', recipeId: 'sample-rice' }, { day: addDays(today(), 1), slot: 'lunch', recipeId: 'sample-eggs' }])
   // The recipes above were cooked on these days, so the calendar isn't empty.
   const meals = recipes.flatMap((r) => r.cookedOn.map((day, i) => ({ id: `${r.id}-${i}`, day, title: r.title, recipeId: r.id, photo: null })))
   return { ...book, meals, pantry }

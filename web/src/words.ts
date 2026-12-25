@@ -9,7 +9,7 @@ export const words = {
     ['d_noodles', 'Keep your recipes', 'Paste a caption, a link or messy notes and it gets trimmed into a recipe, with its own little painting.'],
     ['d_cookies', 'Find your favorites', 'Compare two dishes at a time, and your best ones rise to the top.'],
     ['spinach', 'Cook what you have', "Say what's at home and see which recipes you can make tonight. Fridge photos are coming soon."],
-    ['milk', 'Plan and shop', 'Fill a week with dinners, then get one tidy grocery list for all of them.'],
+    ['milk', 'Plan and shop', 'Drag dishes into your week, then get one tidy grocery list for all of them.'],
     ['d_salad', 'Remember your meals', 'Log what you ate, with a photo if you like, and watch your calendar fill up.'],
   ],
   start: 'Dig in',
@@ -58,13 +58,17 @@ export const words = {
   nearly: 'Missing a sprig or two',
   notToday: 'Not in season',
   planTitle: 'Plan my week',
-  planDetail: 'Meal prep from your own recipes',
+  planDetail: 'Drag dishes into breakfast, lunch and dinner',
+  planHint: 'Drag a dish to a meal, or tap both.',
+  fillTitle: 'Or let it grow by itself',
   plan: 'Plant a plan',
   replan: 'Shake it up',
-  keepPlan: 'Add it to my Harvest',
   shopTitle: 'Grocery run',
   shopDetail: "One list for everything you're cooking",
   shop: 'Bundle my list',
+  addToList: 'Add to groceries',
+  onList: 'On your grocery list',
+  haveAll: 'You have it all',
 
   logMeal: 'Log a meal',
   noMeals: 'Nothing harvested this day.',
@@ -79,6 +83,9 @@ export const words = {
   repaint: 'Paint it fresh',
   problem: 'Well, that tasted like soap.',
 }
+
+export const listed = (uses: { name: string; recipes: string[] }[]) =>
+  uses.map((u) => `${u.name} (${u.recipes.join(', ')})`).join('; ')
 
 export function summary(rank: number | null, timesCooked: number, isWanted: boolean): string {
   if (isWanted) return 'want to try'

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { findRecipe, rankOf } from './core/book'
+import { addToGroceries } from './core/groceries'
+import { missing } from './core/pantry'
 import { facts, vibes, type Recipe, type Vibe } from './core/recipe'
 import { DishPicture } from './pictures'
-import { useStore } from './store'
+import { change, useStore } from './store'
 import { words } from './words'
 
 export const go = (path: string) => { location.hash = path }
@@ -86,6 +88,15 @@ export function RecipeRow({ recipe, note }: { recipe: Recipe; note?: string }) {
       </span>
     </a>
   )
+}
+
+/** Puts what a recipe needs on the grocery list, without leaving the page. */
+export function AddToList({ recipe }: { recipe: Recipe }) {
+  const { book } = useStore()
+  if (!recipe.ingredients.length) return null
+  if (book.shopFor.includes(recipe.id)) return <a className="quiet on-list" href="#/kitchen/groceries">{words.onList}</a>
+  if (!missing(recipe, book.pantry).length) return <span className="have-all small">{words.haveAll}</span>
+  return <button className="quiet" aria-label={`${words.addToList}: ${recipe.title}`} onClick={() => change((b) => addToGroceries(b, recipe.id))}>{words.addToList}</button>
 }
 
 export function Back({ to, children }: { to: string; children: ReactNode }) {

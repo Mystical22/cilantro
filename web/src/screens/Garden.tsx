@@ -6,7 +6,7 @@ import { Pile } from '../Pile'
 import { DishPicture } from '../pictures'
 import { isSample, withoutSamples } from '../samples'
 import { change, useStore } from '../store'
-import { Confirm } from '../ui'
+import { AddToList, Confirm } from '../ui'
 import { words } from '../words'
 
 export function Garden({ shelf }: { shelf: Shelf }) {
@@ -66,11 +66,14 @@ export function Garden({ shelf }: { shelf: Shelf }) {
 function Dish({ recipe, rank }: { recipe: Recipe; rank: number | null }) {
   const detail = [recipe.restaurant, facts(recipe)].filter(Boolean).join(', ')
   return (
-    <a className="dish" href={`#/recipe/${recipe.id}`}>
-      <span className="number">{rank && <><span className="sr">Ranked number </span>{rank}</>}</span>
-      <DishPicture title={recipe.title} recipeId={recipe.id} />
-      <span className="dish-title">{recipe.title}</span>
-      {detail && <span className="small">{detail}</span>}
-    </a>
+    <div className="card">
+      <a className="dish" href={`#/recipe/${recipe.id}`}>
+        <span className="number">{rank && <><span className="sr">Ranked number </span>{rank}</>}</span>
+        <DishPicture title={recipe.title} recipeId={recipe.id} />
+        <span className="dish-title">{recipe.title}</span>
+        {detail && <span className="small">{detail}</span>}
+      </a>
+      <AddToList recipe={recipe} />
+    </div>
   )
 }
