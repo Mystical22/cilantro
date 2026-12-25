@@ -1,5 +1,5 @@
-import { drawingOf, drawingOfDish } from './core/pictures'
-import { drawings } from './pictures'
+import { drawingOf } from './core/pictures'
+import { dishImage, drawings } from './pictures'
 import { facts, type Recipe } from './core/recipe'
 
 const load = async (src: string) => {
@@ -14,7 +14,7 @@ export async function drawCard(recipe: Recipe, photo?: string): Promise<File> {
   const serif = '"Newsreader Variable", Georgia, serif', sans = '"Instrument Sans Variable", sans-serif'
   const ink = '#2b2a22', width = 1080, edge = 72, room = width - edge * 2
   const [dish, ...ingredients] = await Promise.all([
-    load(photo ?? drawings[drawingOfDish(recipe.title)]),
+    (photo ? Promise.resolve(photo) : dishImage(recipe)).then(load),
     ...recipe.ingredients.map((i) => load(drawings[drawingOf(i)])),
     document.fonts.load(`40px ${serif}`), document.fonts.load(`30px ${sans}`),
   ]) as HTMLImageElement[]

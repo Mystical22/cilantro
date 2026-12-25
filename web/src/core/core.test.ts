@@ -4,6 +4,7 @@ import { addDays, monthGrid } from './days'
 import { findDish } from './cutout'
 import { missing } from './pantry'
 import { drawingOf, drawingOfDish } from './pictures'
+import { kindOf, paintDish } from '../paint/dish'
 import { planWeek } from './plan'
 import { answer, opponent, startRanking } from './ranker'
 import { newRecipe, shareText, webLink } from './recipe'
@@ -209,4 +210,17 @@ test('a photo is only forgotten when no meal uses it', () => {
   expect(b.isPhotoUsed(b.deleteMeal(book, 'a'), 'p')).toBe(true)
   expect(b.isPhotoUsed(b.deleteMeal(b.deleteMeal(book, 'a'), 'b'), 'p')).toBe(false)
   expect(b.earlierPhotos({ ...book, meals: [...book.meals, { id: 'c', day: '2026-06-01', title: 'Rice', recipeId: 'r', photo: 'q' }] }, 'r')).toEqual(['q', 'p'])
+})
+
+test('every recipe gets its own painting, and the same one each time', () => {
+  const dish = (title: string, ingredients: string[] = [], look = 0) => ({ id: title, title, ingredients, vibes: [], look })
+  const pho = dish('Chicken pho', ['rice noodles', 'chicken', 'lime'])
+  expect(paintDish(pho)).toBe(paintDish(pho))
+  expect(paintDish({ ...pho, look: 1 })).not.toBe(paintDish(pho))
+  expect(paintDish({ ...pho, ingredients: ['tofu'] })).not.toBe(paintDish(pho))
+  const kinds = { 'Fish tacos': 'tacos', 'Rice pudding': 'cup', 'Egg salad sandwich': 'stack', 'Pancakes': 'pancakes', 'Carrot cake': 'cake', 'Dumpling lasagna': 'tray', 'Tomato soup': 'soup', 'Mystery': 'mix' }
+  for (const [title, kind] of Object.entries(kinds)) {
+    expect(kindOf(dish(title)), title).toBe(kind)
+    expect(paintDish(dish(title, ['1 egg', '2 cherry tomatoes', '<b>&'])), title).not.toMatch(/undefined|NaN|<b>/)
+  }
 })

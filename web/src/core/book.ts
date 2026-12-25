@@ -140,6 +140,7 @@ export function readBook(data: any): Book {
       restaurant: text(r.restaurant),
       link,
       cookedOn: strings(r.cookedOn),
+      look: Number.isInteger(r.look) && r.look > 0 ? r.look : 0,
     })
   })
   const known = new Set(recipes.map((r) => r.id))

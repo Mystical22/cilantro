@@ -1,5 +1,8 @@
-import { latestPhoto, type Book, type Meal } from './core/book'
+import { useEffect, useState } from 'react'
+import { findRecipe, latestPhoto, type Book, type Meal } from './core/book'
 import { drawingOf, drawingOfDish } from './core/pictures'
+import type { Subject } from './paint/dish'
+import { painting } from './paint/paint'
 import { usePhoto } from './photos'
 import { useStore } from './store'
 
@@ -16,11 +19,28 @@ export const IngredientDrawing = ({ of }: { of: string }) => <Drawing name={draw
 export const pictureOf = (book: Book, meal: Pick<Meal, 'photo' | 'recipeId'>) =>
   meal.photo ?? (meal.recipeId ? latestPhoto(book, meal.recipeId) : null)
 
-/** The user's own photo of a dish if there is one, or a drawing. */
+/** The samples come with a drawing. Every other recipe gets its own painting. */
+export const dishImage = (dish: Subject): Promise<string> =>
+  (dish.id.startsWith('sample-') ? Promise.reject() : painting(dish)).catch(() => drawings[drawingOfDish(dish.title)])
+
+function Painting({ dish, alt }: { dish: Subject; alt: string }) {
+  const [image, setImage] = useState(dish.id.startsWith('sample-') ? drawings[drawingOfDish(dish.title)] : undefined)
+  const key = JSON.stringify(dish)
+  useEffect(() => {
+    let isCurrent = true
+    dishImage(dish).then((url) => isCurrent && setImage(url))
+    return () => { isCurrent = false }
+  }, [key])
+  return image ? <img className="drawing" src={image} alt={alt} draggable={false} /> : <span className="drawing" />
+}
+
+/** The user's own photo of a dish if there is one, or a painting. */
 export function DishPicture({ title, recipeId, photo = null, alt = '' }: { title: string; recipeId: string | null; photo?: string | null; alt?: string }) {
   const { book } = useStore()
   const id = pictureOf(book, { photo, recipeId })
   const image = usePhoto(id)
-  if (id && !image) return <span className="drawing" />
-  return image ? <img className="drawing" src={image} alt={alt} draggable={false} /> : <Drawing name={drawingOfDish(title)} />
+  if (id) return image ? <img className="drawing" src={image} alt={alt} draggable={false} /> : <span className="drawing" />
+  const recipe = findRecipe(book, recipeId)
+  const dish = recipe ? { id: recipe.id, look: recipe.look, title: recipe.title, ingredients: recipe.ingredients, vibes: recipe.vibes } : { id: title, look: 0, title, ingredients: [], vibes: [] }
+  return <Painting key={dish.id} dish={dish} alt={alt} />
 }

@@ -58,7 +58,8 @@ export const words = {
   cutHint: 'Fit the outline loosely around your dish.',
   cutLost: "Couldn't find a clean edge, so this is an oval. Try moving the outline.",
   earlier: 'Or use an earlier picture',
-  noPhoto: 'No picture? It gets a little drawing instead.',
+  noPhoto: 'No picture? It gets a little painting instead.',
+  repaint: 'Paint it fresh',
   problem: 'Well, that tasted like soap.',
 }
 

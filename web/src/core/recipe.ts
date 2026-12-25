@@ -18,6 +18,8 @@ export interface Recipe {
   link: string
   /** Days it was cooked, as YYYY-MM-DD. */
   cookedOn: string[]
+  /** Goes up each time the user asks for a different painting of the dish. */
+  look: number
 }
 
 export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -35,6 +37,7 @@ export const newRecipe = (fields: Partial<Recipe> = {}): Recipe => ({
   restaurant: '',
   link: '',
   cookedOn: [],
+  look: 0,
   ...fields,
 })
 

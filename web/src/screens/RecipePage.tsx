@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { deleteRecipe, latestPhoto, markCooked, place, rankOf } from '../core/book'
+import { deleteRecipe, latestPhoto, markCooked, place, rankOf, saveRecipe } from '../core/book'
 import { answer, opponent, startRanking } from '../core/ranker'
 import { facts, needsRecipe, shareText } from '../core/recipe'
 import { usePhoto } from '../photos'
 import { DishPicture, IngredientDrawing } from '../pictures'
 import { drawCard, sendFile, sendText } from '../card'
+import { isSample } from '../samples'
 import { change, useStore } from '../store'
 import { Back, Confirm, go, Sheet, useRecipe, useTask } from '../ui'
 import { summary, words } from '../words'
@@ -40,6 +41,9 @@ export function RecipePage({ id }: { id: string }) {
           <button className="quiet" onClick={() => setOpen('share')}>Share</button>
           <button className="quiet" onClick={() => setOpen('edit')}>Edit</button>
           <button className="quiet" onClick={() => setOpen('delete')}>Delete</button>
+          {!latestPhoto(book, id) && !isSample(recipe) && (
+            <button className="quiet" onClick={() => change((b) => saveRecipe(b, { ...recipe, look: recipe.look + 1 }))}>{words.repaint}</button>
+          )}
         </div>
       </header>
 
