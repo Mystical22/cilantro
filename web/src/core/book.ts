@@ -73,6 +73,18 @@ export function place(book: Book, id: string, position: number): Book {
   return { ...book, ranking: book.ranking.filter((r) => r !== id).toSpliced(position, 0, id) }
 }
 
+export const isPhotoUsed = (book: Book, photo: string) => book.meals.some((m) => m.photo === photo)
+
+/** Every photo once, newest first, with those of the given recipe ahead of the rest. */
+export function earlierPhotos(book: Book, recipeId: string | null): string[] {
+  const newest = [...book.meals].sort((a, b) => b.day.localeCompare(a.day))
+  const first = newest.filter((m) => recipeId && m.recipeId === recipeId)
+  return [...new Set([...first, ...newest].map((m) => m.photo).filter((p) => p !== null))]
+}
+
+export const latestPhoto = (book: Book, recipeId: string) =>
+  book.meals.filter((m) => m.recipeId === recipeId && m.photo).sort((a, b) => b.day.localeCompare(a.day))[0]?.photo ?? null
+
 export const mealsOn = (book: Book, day: string) => book.meals.filter((m) => m.day === day)
 export const planOn = (book: Book, day: string) => book.plan.filter((p) => p.day === day)
 

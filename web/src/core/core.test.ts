@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
 import * as b from './book'
 import { addDays, monthGrid } from './days'
+import { findDish } from './cutout'
 import { missing } from './pantry'
+import { drawingOf, drawingOfDish } from './pictures'
 import { planWeek } from './plan'
 import { answer, opponent, startRanking } from './ranker'
 import { newRecipe, shareText, webLink } from './recipe'
@@ -179,4 +181,32 @@ test('grocery names drop prep notes and amounts read well', () => {
   expect(shoppingList([a, c], '').map((i) => `${i.name}: ${i.amount}`)).toEqual([
     'silken tofu: 24 oz', 'pure maple syrup: 1.83 cup', 'smooth peanut butter: 2 tbsp + 1/2 cup', 'chocolate: 6.3 oz',
   ])
+})
+
+test('drawings match ingredients and dishes', () => {
+  const found = ['2 tbsp smooth peanut butter', '3 tbsp butter', '1/4 tsp baking powder', '1 eggplant', '2 eggs', 'sesame seeds', '1 tbsp veg oil', 'rice', 'red onion', 'foil'].map(drawingOf)
+  expect(found).toEqual(['peanutbutter', 'butter', 'baking', 'cabbage', 'egg', 'seeds', 'oil', 'rice', 'redonion', 'jar'])
+  const dishes = ['Stir fry tomato and egg', 'Matcha white chocolate cookies', '123 mug cake', 'Tang yuan', 'Tofu choco mousse', 'Tofu ginger sesame salad', 'Baked yogurt bars', 'Mystery'].map(drawingOfDish)
+  expect(dishes).toEqual(['d_tomatoegg', 'd_matchacookies', 'd_mug', 'd_soup', 'd_mousse', 'd_salad', 'd_bars', 'd_plate'])
+})
+
+test('a dish is lifted off the table', () => {
+  const w = 140, h = 120, px = new Uint8ClampedArray(w * h * 4)
+  const isPlate = (x: number, y: number) => (x - 68) ** 2 + (y - 62) ** 2 < 38 ** 2
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const noise = ((x * 7919 + y * 104729) % 23) - 11, food = (x - 68) ** 2 + (y - 62) ** 2 < 22 ** 2
+    const c = food ? [190, 60, 40] : isPlate(x, y) ? [238, 236, 228] : [120, 84, 52]
+    px.set([...c.map((v) => v + noise), 255], (y * w + x) * 4)
+  }
+  const mask = findDish(px, w, h, { x: 70, y: 60, rx: 56, ry: 52 })!
+  let wrong = 0
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!!mask[y * w + x] !== isPlate(x, y)) wrong++
+  expect(wrong / (w * h)).toBeLessThan(0.01)
+})
+
+test('a photo is only forgotten when no meal uses it', () => {
+  const book = { ...b.emptyBook(), meals: ['a', 'b'].map((id) => ({ id, day: '2026-05-01', title: 'Eggs', recipeId: null, photo: 'p' })) }
+  expect(b.isPhotoUsed(b.deleteMeal(book, 'a'), 'p')).toBe(true)
+  expect(b.isPhotoUsed(b.deleteMeal(b.deleteMeal(book, 'a'), 'b'), 'p')).toBe(false)
+  expect(b.earlierPhotos({ ...book, meals: [...book.meals, { id: 'c', day: '2026-06-01', title: 'Rice', recipeId: 'r', photo: 'q' }] }, 'r')).toEqual(['q', 'p'])
 })
