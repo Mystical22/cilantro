@@ -1,12 +1,32 @@
 # Cilantro
 
-A recipe book for iPhone. Keep what you cook, save what you want to try, and rank them against each other.
+A recipe book for your phone. Keep what you cook, save what you want to try, and rank them against each other.
+
+It's a website now, in `web/`. The iPhone app it started as is still in `Cilantro/`.
+
+## Website
+
+```
+cd web
+npm install
+npm run dev
+```
+
+`npm test` runs the tests and `npm run build` makes the finished site in `web/dist`. To open it on a phone on the same wifi, use `npm run dev -- --host`.
+
+- recipes and photos stay in the browser, with no account or server. Back up or move them from "Back up or restore"
+- on iPhone, use Share, then Add to Home Screen. Safari can clear sites that sit unused for a week, but not ones on the Home Screen
+- it works offline after a visit or two
+- there's no AI on the website. Tidying, planning and shopping are plain code in `web/src/core`
+- my own recipes are in `web/my-recipes.json`, which git ignores. Visitors see samples
+
+## iPhone app
 
 Needs iOS 27. Open `Cilantro.xcodeproj` in Xcode 27 or later and press Run. Core tests: `swift test`.
 
 ## Design
 
-Colors and fonts are all in `Cilantro/Theme.swift`, based on my portfolio site:
+Colors and fonts are all in `web/src/style.css` (app: `Cilantro/Theme.swift`), based on my portfolio site:
 
 - warm black background, cream paper, cilantro green accent
 - cut paper edges and slight tilts, no rounded cards
@@ -15,14 +35,14 @@ Colors and fonts are all in `Cilantro/Theme.swift`, based on my portfolio site:
 
 ## Voice
 
-Text should nod to cilantro whenever it can. It all lives in `Cilantro/Words.swift`.
+Text should nod to cilantro whenever it can. It lives in `web/src/words.ts` (app: `Cilantro/Words.swift`).
 
 - lists are "My bunch" and "Seedlings", ranking is "the sniff test"
 - any rating scale runs from "tastes like soap" to "beautifully fragrant"
 - the meaning has to be clear without getting the joke
 - Save, Cancel, Delete and form labels stay plain
 
-## AI
+## AI in the iPhone app
 
 `Cilantro/Core/Chef.swift` uses the model built into iOS, so it's free, private and needs no key. It only runs on iPhones with Apple Intelligence, and not in the simulator. Everything still works by hand without it.
 
@@ -32,10 +52,10 @@ Text should nod to cilantro whenever it can. It all lives in `Cilantro/Words.swi
 
 ## Instagram
 
-Instagram doesn't let apps read saved reels. Share a reel to Cilantro instead and it lands in Seedlings.
+Instagram doesn't let apps read saved reels. On the website, paste the link and caption. In the app, share a reel to Cilantro. Both land in Seedlings.
 
 ## Next
 
-- [ ] match the app to the screenshots
-- [ ] try voice, camera and photo recognition on a real iPhone
-- [ ] app icon
+- [ ] put the website online
+- [ ] match it to the screenshots
+- [ ] sync between phone and computer
