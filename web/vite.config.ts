@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { sprig } from './src/paint/leaves.js'
+import { sprig } from './src/paint/sprig.js'
 
 /** The opening sprig goes straight into the page, so it shows before anything else has loaded. */
 const opening = { name: 'opening', transformIndexHtml: (html: string) => html.replace('<!-- sprig -->', sprig()) }
