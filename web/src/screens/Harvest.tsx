@@ -179,7 +179,7 @@ function LogMeal({ day: start, onClose }: { day: string; onClose: (logged?: stri
         </label>
         {!recipeId && <>
           <label>Name of the dish<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-          <label className="tick"><input type="checkbox" checked={addsRecipe} onChange={(e) => setAddsRecipe(e.target.checked)} /><span>Add it to my bunch</span></label>
+          <label className="tick"><input type="checkbox" checked={addsRecipe} onChange={(e) => setAddsRecipe(e.target.checked)} /><span>Add it to my recipes</span></label>
         </>}
         <label>Day<input type="date" required value={day} max={addDays(today(), 366)} onChange={(e) => setDay(e.target.value)} /></label>
         {!photo && !earlier && <p className="small">{words.noPhoto}</p>}

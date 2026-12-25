@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Drawing } from './pictures'
-import { dismissProblem, useStore } from './store'
+import { dismissProblem, isFirstVisit, useStore } from './store'
 import { AddRecipe } from './screens/Forms'
 import { Backup } from './screens/Backup'
 import { Garden } from './screens/Garden'
 import { Harvest } from './screens/Harvest'
 import { Groceries, Kitchen, Pantry, Plan } from './screens/Kitchen'
 import { RecipePage } from './screens/RecipePage'
+import { Welcome } from './screens/Welcome'
 import { words } from './words'
 
 const readPath = () => location.hash.replace(/^#\/?/, '')
@@ -34,11 +35,17 @@ export function App() {
   const { problem } = useStore()
   const [path, setPath] = useState(readPath)
   const [isAdding, setIsAdding] = useState(sharedAtStart !== '')
+  const [isNew, setIsNew] = useState(isFirstVisit && !sharedAtStart)
   useEffect(() => {
     const move = () => { setPath(readPath()); scrollTo(0, 0) }
     addEventListener('hashchange', move)
     return () => removeEventListener('hashchange', move)
   }, [])
+
+  if (isNew || path === 'welcome') {
+    const enter = () => { setIsNew(false); if (path === 'welcome') location.hash = '/'; scrollTo(0, 0) }
+    return <Welcome onStart={enter} onAdd={() => { enter(); setIsAdding(true) }} />
+  }
 
   const tab = path.startsWith('kitchen') ? 'kitchen' : path.startsWith('harvest') ? 'harvest' : 'garden'
   return (

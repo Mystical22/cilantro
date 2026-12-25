@@ -24,6 +24,17 @@ function load(): Book {
   }
 }
 
+/** True once, the first time someone opens Cilantro in this browser. */
+export const isFirstVisit = (() => {
+  try {
+    const isNew = !localStorage.getItem(key) && !localStorage.getItem('cilantro-welcomed')
+    localStorage.setItem('cilantro-welcomed', 'yes')
+    return isNew
+  } catch {
+    return false
+  }
+})()
+
 function announce() {
   snapshot = { book, problem }
   listeners.forEach((listener) => listener())

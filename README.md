@@ -56,7 +56,7 @@ Log a meal in Harvest with a new photo, an earlier one, or none. New photos get 
 
 Text should nod to cilantro whenever it can. It lives in `web/src/words.ts` (app: `Cilantro/Words.swift`).
 
-- lists are "My bunch" and "Seedlings", ranking is "the sniff test"
+- the main lists have plain names, "My recipes" and "Want to try", so new people get them. Ranking is "the sniff test"
 - any rating scale runs from "tastes like soap" to "beautifully fragrant"
 - the meaning has to be clear without getting the joke
 - Save, Cancel, Delete and form labels stay plain
@@ -71,7 +71,7 @@ Text should nod to cilantro whenever it can. It lives in `web/src/words.ts` (app
 
 ## Instagram
 
-Instagram doesn't let apps read saved reels. On the website, paste the link and caption. In the app, share a reel to Cilantro. Both land in Seedlings.
+Instagram doesn't let apps read saved reels. On the website, paste the link and caption. In the app, share a reel to Cilantro. Both land in Want to try on the website, and Seedlings in the app.
 
 ## Next
 

@@ -3,13 +3,27 @@
  * Jokes go on titles, lists and fun buttons. Save, Cancel, Delete and form labels stay plain.
  */
 export const words = {
+  welcome: 'Welcome to Cilantro',
+  welcomeDetail: 'A recipe book for the things you cook, and the things you keep meaning to.',
+  tour: [
+    ['d_noodles', 'Keep your recipes', 'Paste a caption, a link or messy notes and it gets trimmed into a recipe, with its own little painting.'],
+    ['d_cookies', 'Find your favorites', 'Compare two dishes at a time, and your best ones rise to the top.'],
+    ['spinach', 'Cook what you have', "Say what's at home and see which recipes you can make tonight."],
+    ['milk', 'Plan and shop', 'Fill a week with dinners, then get one tidy grocery list for all of them.'],
+    ['d_salad', 'Remember your meals', 'Log what you ate, with a photo if you like, and watch your calendar fill up.'],
+  ],
+  start: 'Dig in',
+  startAdding: 'Plant my first recipe',
+  privacy: "There's no account to make. Your recipes stay in this browser, on this device. You'll find a few samples inside to play with.",
+  aboutAgain: 'What can Cilantro do?',
+
   garden: 'Garden',
   kitchen: 'Kitchen',
   harvest: 'Harvest',
 
-  mine: 'My bunch',
-  wantToTry: 'Seedlings',
-  mineEmpty: 'Your bunch is empty. Add something you cook a lot.',
+  mine: 'My recipes',
+  wantToTry: 'Want to try',
+  mineEmpty: 'No recipes yet. Plant something you cook a lot.',
   wantToTryEmpty: 'Nothing planted yet. Add a dish you want to try.',
   noMatch: 'Nothing growing under that.',
   fromInstagram: 'Picked from Instagram',
@@ -63,10 +77,10 @@ export const words = {
   problem: 'Well, that tasted like soap.',
 }
 
-export function summary(rank: number | null, timesCooked: number, isSeedling: boolean): string {
-  if (isSeedling) return 'seedling, want to try'
+export function summary(rank: number | null, timesCooked: number, isWanted: boolean): string {
+  if (isWanted) return 'want to try'
   if (!timesCooked) return 'not cooked yet'
   const cooked = `cooked ${timesCooked}x`
   if (!rank) return cooked
-  return rank === 1 ? `top of the bunch, ${cooked}` : `no. ${rank} in the bunch, ${cooked}`
+  return rank === 1 ? `top of the bunch, ${cooked}` : `no. ${rank} of the bunch, ${cooked}`
 }

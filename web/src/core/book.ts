@@ -62,7 +62,7 @@ export const deleteRecipe = (book: Book, id: string): Book => ({
   meals: book.meals.map((m) => (m.recipeId === id ? { ...m, recipeId: null } : m)),
 })
 
-/** Cooking a seedling moves it to "my bunch". */
+/** Cooking something from "want to try" moves it to "my recipes". */
 export const markCooked = (book: Book, id: string, day = today()): Book => ({
   ...book,
   recipes: book.recipes.map((r) => (r.id === id ? { ...r, shelf: 'mine', cookedOn: [...r.cookedOn, day] } : r)),

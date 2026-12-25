@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { rankOf, recipesOn } from '../core/book'
-import { commonDrawings } from '../core/pictures'
+import { bannerDrawings } from '../core/pictures'
 import { facts, vibes, type Recipe, type Shelf, type Vibe } from '../core/recipe'
 import { Pile } from '../Pile'
 import { DishPicture } from '../pictures'
@@ -25,7 +25,7 @@ export function Garden({ shelf }: { shelf: Shelf }) {
     [words.fromRestaurants, shown.filter((r) => r.source === 'restaurant')] as const,
     [words.fromElsewhere, shown.filter((r) => r.source === 'own' || r.source === 'link')] as const,
   ].filter(([, recipes]) => recipes.length)
-  const heap = commonDrawings(book.recipes, matchMedia('(min-width: 800px)').matches ? 26 : 13)
+  const heap = bannerDrawings(book, matchMedia('(min-width: 800px)').matches ? 26 : 13)
 
   return (
     <>
@@ -54,7 +54,7 @@ export function Garden({ shelf }: { shelf: Shelf }) {
           <div className="poster">{recipes.map((r) => <Dish key={r.id} recipe={r} rank={rankOf(book, r.id)} />)}</div>
         </section>
       ))}
-      <footer><a className="quiet" href="#/backup">Back up or restore</a></footer>
+      <footer className="actions"><a className="quiet" href="#/backup">Back up or restore</a><a className="quiet" href="#/welcome">{words.aboutAgain}</a></footer>
       {isClearing && (
         <Confirm title={words.clearSamples} detail="The sample recipes go away. Anything you added stays." action="Remove"
           onClose={() => setIsClearing(false)} onYes={() => { change(withoutSamples); setIsClearing(false) }} />

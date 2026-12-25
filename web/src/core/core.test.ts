@@ -3,7 +3,7 @@ import * as b from './book'
 import { addDays, monthGrid } from './days'
 import { findDish } from './cutout'
 import { missing } from './pantry'
-import { drawingOf, drawingOfDish } from './pictures'
+import { bannerDrawings, drawingOf, drawingOfDish } from './pictures'
 import { kindOf, paintDish } from '../paint/dish'
 import { planWeek } from './plan'
 import { answer, opponent, startRanking } from './ranker'
@@ -24,7 +24,7 @@ test('ranker finds every position in few questions', () => {
   }
 })
 
-test('cooking moves a seedling to my bunch', () => {
+test('cooking moves a recipe from want to try to my recipes', () => {
   const ramen = newRecipe({ title: 'Ramen', shelf: 'wantToTry' })
   const book = b.markCooked(bookOf(ramen), ramen.id)
   expect(b.recipesOn(book, 'wantToTry')).toEqual([])
@@ -142,7 +142,7 @@ test('tidies something spoken', () => {
   expect(r.steps).toEqual(['Boil 200g spaghetti for 10 minutes', 'Melt 3 tbsp butter with 2 cloves garlic', 'Toss it all together'])
 })
 
-test('a bare reel link is kept as a seedling', () => {
+test('a bare reel link is kept under want to try', () => {
   expect(tidy('https://www.instagram.com/reel/abc/')).toMatchObject({ title: 'Instagram reel', source: 'instagram', shelf: 'wantToTry' })
   expect(tidy('https://notinstagram.com/x').source).toBe('link')
 })
@@ -223,4 +223,18 @@ test('every recipe gets its own painting, and the same one each time', () => {
     expect(kindOf(dish(title)), title).toBe(kind)
     expect(paintDish(dish(title, ['1 egg', '2 cherry tomatoes', '<b>&'])), title).not.toMatch(/undefined|NaN|<b>/)
   }
+})
+
+test('the pile on the first page follows the cooking of the week, a little at a time', () => {
+  const start = '2026-03-02'
+  const often = newRecipe({ title: 'Eggs', ingredients: ['2 eggs', 'butter', 'bread', 'milk'], cookedOn: [start] })
+  const later = newRecipe({ title: 'Curry', ingredients: ['pumpkin', 'chickpeas', 'garlic', 'ginger'], cookedOn: [addDays(start, 6)] })
+  const pileOn = (days: number) => bannerDrawings(bookOf(often, { ...later, cookedOn: days < 6 ? [] : later.cookedOn }), 8, addDays(start, days))
+  const curry = (days: number) => pileOn(days).filter((d) => ['pumpkin', 'chickpea', 'garlic', 'ginger'].includes(d)).length
+  expect(pileOn(0)).toHaveLength(8)
+  expect(curry(0)).toBe(0)
+  expect(curry(6)).toBeGreaterThanOrEqual(4)
+  expect(curry(6)).toBeLessThan(8)
+  expect(curry(8)).toBeGreaterThanOrEqual(curry(6))
+  expect(bannerDrawings(b.emptyBook(), 8)).toEqual([])
 })

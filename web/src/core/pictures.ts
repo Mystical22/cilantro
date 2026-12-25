@@ -1,4 +1,5 @@
-import type { Recipe } from './recipe'
+import type { Book } from './book'
+import { addDays, dateOf, today } from './days'
 
 /** Which drawing goes with which words. Checked in order, so "peanut butter" comes before "butter". */
 const ingredients: [string, string][] = [
@@ -38,11 +39,28 @@ export const drawingOf = (ingredient: string) => ingredientArt.find(([, words]) 
 
 export const drawingOfDish = (title: string) => dishArt.find(([, words]) => words.test(title))?.[0] ?? 'd_plate'
 
-/** The ingredients that show up most across recipes, for the pile on the first page. */
-export function commonDrawings(recipes: Recipe[], most: number): string[] {
-  const counts = new Map<string, number>()
-  for (const drawing of recipes.flatMap((r) => r.ingredients.map(drawingOf))) {
-    if (drawing !== 'jar') counts.set(drawing, (counts.get(drawing) ?? 0) + 1)
+/**
+ * The ingredients for the pile on the first page. Everything in the recipes has a small say, and what was cooked
+ * lately or is planned next has a big one that halves every three days, so the pile shifts a little at a time.
+ */
+export function bannerDrawings(book: Book, most: number, day = today()): string[] {
+  const scores = new Map<string, number>()
+  const age = (other: string) => Math.round((dateOf(day).getTime() - dateOf(other).getTime()) / 86_400_000)
+  for (const recipe of book.recipes) {
+    const lately = recipe.cookedOn.map(age).filter((days) => days >= 0 && days <= 14).reduce((sum, days) => sum + 0.5 ** (days / 3), 0)
+    const soon = book.plan.some((p) => p.recipeId === recipe.id && p.day >= day && p.day <= addDays(day, 2)) ? 0.5 : 0
+    for (const drawing of new Set(recipe.ingredients.map(drawingOf))) {
+      if (drawing !== 'jar') scores.set(drawing, (scores.get(drawing) ?? 0) + 0.08 + lately + soon)
+    }
   }
-  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, most).map(([drawing]) => drawing)
+  // Hands out places one by one. Favorites can take up to three. The square root keeps one big meal from taking over.
+  const pile = new Map<string, number>(), order: string[] = []
+  while (order.length < most) {
+    const [next] = [...scores].filter(([drawing]) => (pile.get(drawing) ?? 0) < 3)
+      .sort(([a, x], [b, y]) => Math.sqrt(y) / ((pile.get(b) ?? 0) + 1) - Math.sqrt(x) / ((pile.get(a) ?? 0) + 1))
+    if (!next) break
+    pile.set(next[0], (pile.get(next[0]) ?? 0) + 1)
+    order.push(next[0])
+  }
+  return order
 }
