@@ -65,7 +65,11 @@ section { display: flex; flex-direction: column; gap: 14px; }
 .top-buttons { display: flex; align-items: center; gap: 8px; }
 .top .plus { width: 52px; min-height: 48px; padding: 0; }
 .plus svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; }
-.help { display: grid; place-items: center; width: 44px; height: 44px; font: 1.7rem/1 var(--serif); text-decoration: none; }
+.help {
+  position: fixed; z-index: 2; right: var(--side); bottom: calc(80px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 46px; height: 46px;
+  background: var(--paper); border: 1px solid var(--rule); font: 1.6rem/1 var(--serif); text-decoration: none;
+}
+main:has(+ .help) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .cut:disabled { opacity: 0.4; cursor: default; }
 .cut:focus-visible { outline-color: var(--white); outline-offset: -6px; }
 .danger { background: var(--tomato); }
@@ -488,6 +492,8 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
   .ingredients ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (min-width: 800px) {
+  .help { bottom: 28px; }
+  main:has(+ .help) { padding-bottom: 100px; }
   :root { --side: 40px; }
   /* The three tabs move up into the top bar. */
   .top { padding: 14px max(var(--side), calc((100% - 1240px) / 2)); }

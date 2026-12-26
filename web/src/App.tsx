@@ -57,7 +57,6 @@ export function App() {
         <a className="brand" href="#/"><Drawing name="cilantro" />Cilantro</a>
         {tab === 'garden' && (
           <div className="top-buttons">
-            <a className="help" href="#/welcome" title={words.help} aria-label={words.help}>?</a>
             <button className="cut plus" title={words.add} aria-label={words.add} onClick={() => setIsAdding(true)}><svg viewBox="0 0 28 28" aria-hidden><path d="M14 5v18M5 14h18" /></svg></button>
           </div>
         )}
@@ -66,6 +65,7 @@ export function App() {
         {problem && <p role="alert" className="problem">{words.problem} {problem} <button className="inline" onClick={dismissProblem}>OK</button></p>}
         <Screen path={path} />
       </main>
+      {tab === 'garden' && !path.startsWith('recipe') && <a className="help" href="#/welcome" title={words.help} aria-label={words.help}>?</a>}
       <nav className="tabs" aria-label="Main">
         {([['garden', '#/', 'spinach'], ['kitchen', '#/kitchen', 'soysauce'], ['harvest', '#/harvest', 'tomato'], ['profile', '#/profile', 'avocado']] as const).map(([name, href, drawing]) => (
           <a key={name} href={href} aria-current={tab === name ? 'page' : undefined}><Drawing name={drawing} />{words[name]}</a>

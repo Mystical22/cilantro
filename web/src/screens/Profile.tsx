@@ -18,8 +18,8 @@ function Account() {
       <h2>{account.status === 'in' ? words.accountTitle : words.signInTitle}</h2>
       {account.status === 'in' ? (
         <>
-          <p>Signed in as {account.email}.</p>
-          <p role="status">{account.problem || words.sync[account.sync]}</p>
+          <p>{account.email}</p>
+          <p role="status" className="small">{account.problem || words.sync[account.sync]}</p>
           <div className="actions">
             <button className="quiet" disabled={task.isBusy} onClick={() => sync()}>Sync now</button>
             <button className="quiet" disabled={task.isBusy} onClick={() => task.run(signOut)}>Sign out</button>
@@ -27,13 +27,10 @@ function Account() {
           </div>
         </>
       ) : hasAccounts ? (
-        <>
-          <p>{words.signInDetail}</p>
-          <SignIn action="Sign in with Google" />
-        </>
+        <SignIn action="Sign in with Google" />
       ) : <p>{words.noAccounts}</p>}
       {task.problem && <p role="alert">{task.problem}</p>}
-      <p className="small">{words.photosStay} <a href="#/privacy">What Cilantro keeps</a></p>
+      <p className="small"><a href="#/privacy">What Cilantro keeps</a></p>
       {isDeleting && (
         <Confirm title="Delete your account?" action="Delete" onClose={() => setIsDeleting(false)}
           detail="Your account and the recipe book in it are deleted for good. The recipes on this device stay here. Google will ask you to confirm it's you."
