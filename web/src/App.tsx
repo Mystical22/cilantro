@@ -47,7 +47,7 @@ export function App() {
 
   if (isNew || path === 'welcome') {
     const enter = () => { setIsNew(false); if (path === 'welcome') location.hash = '/'; scrollTo(0, 0) }
-    return <Welcome onClose={enter} />
+    return <Welcome isNew={isNew} onClose={enter} />
   }
 
   const tab = path.startsWith('kitchen') ? 'kitchen' : path.startsWith('harvest') ? 'harvest' : /^(profile|privacy)/.test(path) ? 'profile' : 'garden'

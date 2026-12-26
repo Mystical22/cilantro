@@ -1,20 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
-import { deleteAccount, hasAccounts, prepare, signIn, signOut, sync, useAccount } from '../account'
+import { useEffect, useState } from 'react'
+import { deleteAccount, hasAccounts, prepare, signOut, sync, useAccount } from '../account'
 import { isSample } from '../samples'
 import { useStore } from '../store'
 import { Back, Confirm, useTask } from '../ui'
 import { words } from '../words'
 import { Backup } from './Backup'
+import { SignIn } from './SignIn'
 
 function Account() {
   const account = useAccount()
   const task = useTask()
-  const [other, setOther] = useState<{ hasUnsaved: boolean }>()
   const [isDeleting, setIsDeleting] = useState(false)
-  const answer = useRef<(yes: boolean) => void>(() => {})
   useEffect(() => { if (hasAccounts) prepare().catch(() => {}) }, [])
-  const reply = (yes: boolean) => { setOther(undefined); answer.current(yes) }
-  const belongsToOther = (hasUnsaved: boolean) => new Promise<boolean>((resolve) => { answer.current = resolve; setOther({ hasUnsaved }) })
 
   return (
     <section>
@@ -32,17 +29,11 @@ function Account() {
       ) : hasAccounts ? (
         <>
           <p>{words.signInDetail}</p>
-          <div className="choices">
-            <button className="cut" disabled={task.isBusy || account.status === 'loading'} onClick={() => task.run(() => signIn(belongsToOther))}>Sign in with Google</button>
-          </div>
+          <SignIn action="Sign in with Google" />
         </>
       ) : <p>{words.noAccounts}</p>}
       {task.problem && <p role="alert">{task.problem}</p>}
       <p className="small">{words.photosStay} <a href="#/privacy">What Cilantro keeps</a></p>
-      {other && (
-        <Confirm title="Someone else's recipes" action="Swap" onClose={() => reply(false)} onYes={() => reply(true)}
-          detail={`The recipes here belong to a different account. They'll leave this device and yours will take their place.${other.hasUnsaved ? " Some changes here aren't in that account and would be lost, so cancel and save a backup first if you need them." : ' They stay in that account.'}`} />
-      )}
       {isDeleting && (
         <Confirm title="Delete your account?" action="Delete" onClose={() => setIsDeleting(false)}
           detail="Your account and the recipe book in it are deleted for good. The recipes on this device stay here. Google will ask you to confirm it's you."
