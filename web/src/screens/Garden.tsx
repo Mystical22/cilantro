@@ -78,7 +78,7 @@ function Dish({ recipe, rank }: { recipe: Recipe; rank: number | null }) {
         {detail && <span className="small">{detail}</span>}
       </a>
       <div className="corner">
-        <ScheduleButton recipe={recipe} isSmall />
+        <ScheduleButton recipe={recipe} />
         <BasketButton recipe={recipe} />
       </div>
     </div>

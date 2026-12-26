@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { deleteRecipe, latestPhoto, markCooked, place, rankOf, saveRecipe, undoCooked } from '../core/book'
+import { deleteRecipe, latestPhoto, markCooked, nextPlanned, place, rankOf, saveRecipe, undoCooked } from '../core/book'
 import { answer, opponent, startRanking } from '../core/ranker'
+import { missing } from '../core/pantry'
 import { scaleIngredient, sized, sizes } from '../core/scale'
 import { facts, needsRecipe, shareText } from '../core/recipe'
 import { usePhoto } from '../photos'
@@ -8,10 +9,10 @@ import { DishPicture, IngredientDrawing } from '../pictures'
 import { drawCard, sendFile, sendText } from '../card'
 import { isSample } from '../samples'
 import { change, useStore } from '../store'
-import { AddToList, Back, Confirm, go, Sheet, useRecipe, useTask } from '../ui'
+import { Back, BasketButton, Confirm, go, IconButton, Sheet, useRecipe, useTask } from '../ui'
 import { summary, words } from '../words'
 import { RecipeForm, TidyForm } from './Forms'
-import { ScheduleButton } from './Schedule'
+import { plannedFor, ScheduleButton } from './Schedule'
 
 export function RecipePage({ id }: { id: string }) {
   const { book } = useStore()
@@ -25,40 +26,48 @@ export function RecipePage({ id }: { id: string }) {
   const close = () => setOpen('')
   if (!recipe) return <><Back to="/">{words.garden}</Back><p className="empty">That recipe isn't here any more.</p></>
 
-  const rank = rankOf(book, id)
+  const rank = rankOf(book, id), next = nextPlanned(book, id)
+  const hasAll = !book.shopFor.includes(id) && !missing(recipe, book.pantry).length
   const others = book.ranking.filter((r) => r !== id)
   /** The first recipe has nothing to compare with, so it goes straight in. */
   const startSniffTest = () => (others.length ? setOpen('rank') : change((b) => place(b, id, 0)))
 
   return (
     <article className="recipe">
-      <Back to={recipe.shelf === 'mine' ? '/' : '/seedlings'}>{words[recipe.shelf]}</Back>
+      <div className="page-top">
+        <Back to={recipe.shelf === 'mine' ? '/' : '/seedlings'}>{words[recipe.shelf]}</Back>
+        <IconButton name="Share" icon="share" onClick={() => setOpen('share')} />
+        <IconButton name="Edit" icon="edit" onClick={() => setOpen('edit')} />
+        <IconButton name="Delete" icon="remove" onClick={() => setOpen('delete')} />
+      </div>
       <header>
-        <div className="hero-dish"><DishPicture title={recipe.title} recipeId={id} alt={recipe.title} /></div>
-        <h1>{recipe.title}</h1>
-        <p className="small">{summary(rank, recipe.cookedOn.length, recipe.shelf === 'wantToTry')}</p>
-        {(recipe.restaurant || facts(recipe)) && (
-          <p className="small">{[recipe.restaurant && `from ${recipe.restaurant}`, facts(recipe)].filter(Boolean).join(', ')}</p>
-        )}
-        <div className="actions">
-          {recipe.link && <a className="quiet" href={recipe.link} target="_blank" rel="noreferrer">{recipe.source === 'instagram' ? 'Watch the reel' : 'Open the link'}</a>}
-          <ScheduleButton recipe={recipe} />
-          <AddToList recipe={recipe} />
-          <button className="quiet" onClick={() => setOpen('share')}>Share</button>
-          <button className="quiet" onClick={() => setOpen('edit')}>Edit</button>
-          <button className="quiet" onClick={() => setOpen('delete')}>Delete</button>
+        <div className="hero-dish">
+          <DishPicture title={recipe.title} recipeId={id} alt={recipe.title} />
           {!latestPhoto(book, id) && !isSample(recipe) && (
-            <button className="quiet" onClick={() => change((b) => saveRecipe(b, { ...recipe, look: recipe.look + 1 }))}>{words.repaint}</button>
+            <IconButton name={words.repaint} icon="paint" onClick={() => change((b) => saveRecipe(b, { ...recipe, look: recipe.look + 1 }))} />
           )}
         </div>
+        <h1>{recipe.title}</h1>
+        <div className="about">
+          <div className="small">
+            <p>{summary(rank, recipe.cookedOn.length, recipe.shelf === 'wantToTry')}</p>
+            {(recipe.restaurant || facts(recipe)) && <p>{[recipe.restaurant && `from ${recipe.restaurant}`, facts(recipe)].filter(Boolean).join(', ')}</p>}
+            {next && <p>{plannedFor(next.day)}</p>}
+          </div>
+          <ScheduleButton recipe={recipe} />
+        </div>
+        {recipe.link && <a className="quiet" href={recipe.link} target="_blank" rel="noreferrer">{recipe.source === 'instagram' ? 'Watch the reel' : 'Open the link'}</a>}
       </header>
 
       {needsRecipe(recipe) && <button className="cut" onClick={() => setOpen('write')}>{words.writeUp}</button>}
         {recipe.ingredients.length > 0 && (
           <section className="ingredients">
-            <h2>Ingredients</h2>
-            <div className="switch sizes" role="group" aria-label="How much to make">
-              {sizes.map((size) => <button key={size} aria-pressed={recipe.size === size} onClick={() => change((b) => saveRecipe(b, { ...recipe, size }))}>{words.sizes[size]}</button>)}
+            <div className="ingredients-top">
+              <h2>Ingredients</h2>
+              <div className="switch sizes" role="group" aria-label="How much to make">
+                {sizes.map((size) => <button key={size} aria-label={words.sizes[size][1]} title={words.sizes[size][1]} aria-pressed={recipe.size === size} onClick={() => change((b) => saveRecipe(b, { ...recipe, size }))}>{words.sizes[size][0]}</button>)}
+              </div>
+              {hasAll ? <span className="small">{words.haveAll}</span> : <BasketButton recipe={recipe} />}
             </div>
             {recipe.size !== 1 && <p className="small">{words.resized}</p>}
             <ul>{recipe.ingredients.map((x, i) => <li key={i}><IngredientDrawing of={x} />{scaleIngredient(x, recipe.size)}</li>)}</ul>

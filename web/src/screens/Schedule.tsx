@@ -48,22 +48,22 @@ function ScheduleSheet({ recipe, onClose }: { recipe: Recipe; onClose: () => voi
 
 const shortDay = (day: string) => dateOf(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
-/** Opens the calendar. On a recipe card it's a small calendar, and its name shows on hover. */
-export function ScheduleButton({ recipe, isSmall = false }: { recipe: Recipe; isSmall?: boolean }) {
+export const plannedFor = (day: string) => `Planned for ${shortDay(day)}`
+
+/** Opens the calendar. */
+export function ScheduleButton({ recipe }: { recipe: Recipe }) {
   const { book } = useStore()
   const [isOpen, setIsOpen] = useState(false)
   const next = nextPlanned(book, recipe.id)
-  const tip = next ? `Planned for ${shortDay(next.day)}` : words.schedule
+  const tip = next ? plannedFor(next.day) : words.schedule
   return (
     <>
-      {isSmall ? (
-        <button className={`corner-button ${next ? 'on' : ''}`} data-tip={tip} aria-label={`${recipe.title}: ${tip}`} onClick={() => setIsOpen(true)}>
-          <svg viewBox="0 0 28 28" aria-hidden>
-            <path d="M5 7.5h18v16H5zM5 12.5h18M10 4.5v5M18 4.5v5" />
-            <path d={next ? 'M10.8 17.8l2.3 2.4 4.2-4.6' : 'M14 15v5.6M11.2 17.8h5.6'} />
-          </svg>
-        </button>
-      ) : <button className={`quiet ${next ? 'on-list' : ''}`} onClick={() => setIsOpen(true)}>{tip}</button>}
+      <button className={`corner-button ${next ? 'on' : ''}`} data-tip={tip} aria-label={`${recipe.title}: ${tip}`} onClick={() => setIsOpen(true)}>
+        <svg viewBox="0 0 28 28" aria-hidden>
+          <path d="M5 7.5h18v16H5zM5 12.5h18M10 4.5v5M18 4.5v5" />
+          <path d={next ? 'M10.8 17.8l2.3 2.4 4.2-4.6' : 'M14 15v5.6M11.2 17.8h5.6'} />
+        </svg>
+      </button>
       {isOpen && <ScheduleSheet recipe={recipe} onClose={() => setIsOpen(false)} />}
     </>
   )

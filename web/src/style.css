@@ -176,6 +176,19 @@ dialog:focus { outline: none; }
 /* Recipe */
 .recipe { display: flex; flex-direction: column; gap: 28px; }
 .recipe header { display: flex; flex-direction: column; gap: 6px; }
+.page-top { display: flex; align-items: center; margin-bottom: -14px; }
+.page-top .back { margin: 0 auto 0 0; }
+.recipe .corner-button { width: 44px; }
+.page-top .corner-button:last-child { margin-right: -9px; }
+.about { display: flex; align-items: center; gap: 10px; }
+.hero-dish { position: relative; width: fit-content; margin: 0 auto; }
+.hero-dish .corner-button { position: absolute; right: -14px; bottom: 6px; }
+.ingredients-top { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.ingredients-top > :last-child { margin-left: auto; margin-right: -9px; }
+.ingredients-top > .small { margin-right: 0; }
+.ingredients-top + .small { margin: -8px 0 20px; }
+.sizes { grid-auto-columns: 46px; }
+.sizes > * { min-height: 44px; }
 .hero-dish .drawing { width: min(64vw, 270px); height: min(64vw, 270px); margin: 0 auto 14px; }
 .recipe ul, .recipe ol { list-style: none; padding: 0; }
 .recipe section { border-top: 1px solid var(--rule); padding-top: 16px; }
@@ -228,9 +241,6 @@ dialog:focus { outline: none; }
 .schedule .switch > * { text-transform: capitalize; }
 .stepper { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center; text-align: center; gap: 12px; }
 .stepper .cut { font-size: 1.5rem; padding: 0; }
-.sizes { max-width: 420px; }
-.sizes + .small { margin-top: 10px; }
-.sizes ~ ul { margin-top: 24px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
 .eaters { display: flex; align-items: center; gap: 4px; }
 .eaters .quiet { width: 44px; justify-content: center; font-size: 1.4rem; text-decoration: none; }
@@ -256,8 +266,6 @@ dialog:focus { outline: none; }
 .corner-button::after { content: attr(data-tip); position: absolute; z-index: 1; right: 0; top: calc(100% - 6px); padding: 5px 10px; background: var(--ink); color: var(--paper); font-size: 0.875rem; line-height: 1.3; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .corner-button:focus-visible::after { opacity: 1; }
 @media (hover: hover) { .corner-button:hover::after { opacity: 1; } .corner-button:hover path:first-child { fill: var(--leaf-light); } }
-.on-list { color: var(--leaf); font-weight: 500; }
-.have-all { display: flex; align-items: center; min-height: 44px; }
 
 /* The week. Dishes are dragged from the tray onto a meal. */
 .plan { display: flex; flex-direction: column; gap: 24px; }
@@ -381,9 +389,9 @@ dialog:focus { outline: none; }
   .recipe > * { grid-column: 1 / -1; }
   .recipe header { display: grid; grid-template-columns: 1fr minmax(260px, 400px); column-gap: 60px; align-content: center; }
   .recipe header > * { grid-column: 1; }
-  .hero-dish { grid-column: 2 !important; grid-row: 1 / 9; align-self: center; }
+  .hero-dish { grid-column: 2 !important; grid-row: 1 / 9; align-self: center; width: 100%; }
   .hero-dish .drawing { width: 100%; height: auto; max-height: 400px; aspect-ratio: 1; margin: 0; }
-  .recipe header h1 { align-self: end; margin-top: 40px; margin-bottom: 10px; }
+  .recipe header h1 { align-self: end; margin-top: 20px; margin-bottom: 10px; }
   .ingredients ul { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 30px 20px; }
   .ingredients .drawing { width: 104px; height: 104px; }
   .ingredients li { font-size: 1.0625rem; }
