@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Drawing } from './pictures'
 import { dismissProblem, isFirstVisit, useStore } from './store'
-import { Account, Privacy } from './screens/Account'
 import { AddRecipe } from './screens/Forms'
-import { Backup } from './screens/Backup'
 import { Garden } from './screens/Garden'
 import { Harvest } from './screens/Harvest'
 import { Groceries, Kitchen, Pantry } from './screens/Kitchen'
 import { Plan } from './screens/Plan'
+import { Privacy, Profile } from './screens/Profile'
 import { RecipePage } from './screens/RecipePage'
 import { Welcome } from './screens/Welcome'
 import { words } from './words'
 
-const readPath = () => location.hash.replace(/^#\/?/, '')
+/** The account and backups used to have pages of their own. */
+const readPath = () => location.hash.replace(/^#\/?/, '').replace(/^(account|backup)$/, 'profile')
 
 /** Something sent here from another app's share menu. */
 function takeShared(): string {
@@ -28,8 +28,7 @@ function Screen({ path }: { path: string }) {
   if (page === 'recipe') return <RecipePage key={id} id={id} />
   if (page === 'kitchen') return id === 'pantry' ? <Pantry /> : id === 'plan' ? <Plan /> : id === 'groceries' ? <Groceries /> : <Kitchen />
   if (page === 'harvest') return <Harvest />
-  if (page === 'backup') return <Backup />
-  if (page === 'account') return <Account />
+  if (page === 'profile') return <Profile />
   if (page === 'privacy') return <Privacy />
   const shelf = page === 'seedlings' ? 'wantToTry' : 'mine'
   return <Garden key={shelf} shelf={shelf} />
@@ -51,7 +50,7 @@ export function App() {
     return <Welcome onClose={enter} />
   }
 
-  const tab = path.startsWith('kitchen') ? 'kitchen' : path.startsWith('harvest') ? 'harvest' : 'garden'
+  const tab = path.startsWith('kitchen') ? 'kitchen' : path.startsWith('harvest') ? 'harvest' : /^(profile|privacy)/.test(path) ? 'profile' : 'garden'
   return (
     <>
       <header className="top">
@@ -68,7 +67,7 @@ export function App() {
         <Screen path={path} />
       </main>
       <nav className="tabs" aria-label="Main">
-        {([['garden', '#/', 'spinach'], ['kitchen', '#/kitchen', 'soysauce'], ['harvest', '#/harvest', 'tomato']] as const).map(([name, href, drawing]) => (
+        {([['garden', '#/', 'spinach'], ['kitchen', '#/kitchen', 'soysauce'], ['harvest', '#/harvest', 'tomato'], ['profile', '#/profile', 'avocado']] as const).map(([name, href, drawing]) => (
           <a key={name} href={href} aria-current={tab === name ? 'page' : undefined}><Drawing name={drawing} />{words[name]}</a>
         ))}
       </nav>

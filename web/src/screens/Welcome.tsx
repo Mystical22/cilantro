@@ -14,10 +14,12 @@ export function Welcome({ onClose }: { onClose: () => void }) {
   })
   return (
     <main className="welcome">
-      <button className="close" title={words.enter} aria-label={words.enter} onClick={onClose}><svg viewBox="0 0 28 28" aria-hidden><path d="M4 14h20M16 6l8 8l-8 8" /></svg></button>
       <Pile names={matchMedia('(min-width: 800px)').matches ? pile : pile.slice(0, 10)} className="hero" />
       <header>
-        <h1>{words.welcome}</h1>
+        <div className="welcome-title">
+          <h1>{words.welcome}</h1>
+          <button className="enter" title={words.enter} aria-label={words.enter} onClick={onClose}><svg viewBox="0 0 28 28" aria-hidden><path d="M4 14h20M16 6l8 8l-8 8" /></svg></button>
+        </div>
         <p className="lead">{words.welcomeDetail}</p>
       </header>
       <ol className="tour">

@@ -18,6 +18,7 @@ export const words = {
   garden: 'Recipes',
   kitchen: 'Plan',
   harvest: 'Diary',
+  profile: 'Profile',
 
   mine: 'My recipes',
   wantToTry: 'Want to try',

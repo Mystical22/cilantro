@@ -14,7 +14,7 @@ npm run dev
 
 `npm test` runs the tests and `npm run build` makes the finished site in `web/dist`. To open it on a phone on the same wifi, use `npm run dev -- --host`.
 
-- recipes and photos stay in the browser, with no account or server. Back up or move them from "Back up or restore"
+- recipes and photos stay in the browser, with no account or server. Back up or move them from the Profile tab
 - on iPhone, use Share, then Add to Home Screen. Safari can clear sites that sit unused for a week, but not ones on the Home Screen
 - it works offline after a visit or two
 - there's no AI on the website. Tidying, planning and shopping are plain code in `web/src/core`
@@ -59,7 +59,7 @@ Log a meal in the Diary with a new photo, an earlier one, or none. New photos ge
 
 Text should nod to cilantro whenever it can. It lives in `web/src/words.ts` (app: `Cilantro/Words.swift`).
 
-- the tabs are plain: Recipes, Plan and Diary
+- the tabs are plain: Recipes, Plan, Diary and Profile
 - the main lists have plain names, "My recipes" and "Want to try", so new people get them. Ranking is "the sniff test"
 - any rating scale runs from "tastes like soap" to "beautifully fragrant"
 - the meaning has to be clear without getting the joke
