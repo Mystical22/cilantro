@@ -235,12 +235,11 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .credit { margin-top: 4px; font-size: 0.6875rem; color: var(--soft); }
 
 /* Welcome */
+.enter { display: inline-flex; align-items: center; gap: 0.3em; min-height: 48px; font: inherit; font-size: clamp(1.5rem, 8vw, 5rem); letter-spacing: inherit; white-space: nowrap; color: inherit; cursor: pointer; }
+.enter svg { flex: none; width: 0.72em; height: 0.72em; min-width: 30px; min-height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.2s; }
+@media (hover: hover) { .enter:hover { color: var(--leaf); } .enter:hover svg { translate: 6px 0; } }
 .welcome { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 .welcome .hero { height: 230px; margin-top: 0; padding-top: env(safe-area-inset-top); }
-.welcome-title { display: flex; align-items: center; gap: 4px; }
-.welcome-title h1 { font-size: clamp(1.5rem, 8vw, 5rem); }
-.enter { flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
-.enter svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .mine, .plots, .last { display: grid; gap: 24px; }
 .me { display: flex; align-items: center; gap: 18px; }
 .me h1 { min-width: 0; overflow-wrap: anywhere; }

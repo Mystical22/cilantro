@@ -34,10 +34,7 @@ export function Welcome({ isNew, onClose }: { isNew: boolean; onClose: () => voi
     <main className="welcome">
       <Pile names={matchMedia('(min-width: 800px)').matches ? pile : pile.slice(0, 10)} className="hero" />
       <header>
-        <div className="welcome-title">
-          <h1>{words.welcome}</h1>
-          <button className="enter" title={words.enter} aria-label={words.enter} onClick={next}><svg viewBox="0 0 28 28" aria-hidden><path d="M4 14h20M16 6l8 8l-8 8" /></svg></button>
-        </div>
+        <h1><button className="enter" title={words.enter} onClick={next}>{words.welcome} <svg viewBox="0 0 28 28" aria-hidden><path d="M4 14h20M16 6l8 8l-8 8" /></svg></button></h1>
         <p className="lead">{words.welcomeDetail}</p>
       </header>
       <ol className="tour">
