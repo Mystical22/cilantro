@@ -11,6 +11,7 @@ import { answer, opponent, startRanking } from './ranker'
 import { newRecipe, shareText, webLink, videoIdIn } from './recipe'
 import { aisleOf, goesWell, parseAmount, sharedIn, shoppingList } from './shopping'
 import { scaleIngredient } from './scale'
+import { findColumns, joinLines, type Line, type Word } from './scan'
 import { sampleBook, withoutSamples } from '../samples'
 import { tidy } from './tidy'
 
@@ -390,4 +391,17 @@ test('marking as cooked can be undone', () => {
   const first = b.place(b.markCooked(start, cod.id), cod.id, 0)
   expect(b.undoCooked(first, cod.id, { shelf: 'wantToTry', wasRanked: false })).toEqual(start)
   expect(b.undoCooked(b.markCooked(start, eggs.id), eggs.id, { shelf: 'mine', wasRanked: true })).toEqual(start)
+})
+
+test('text from pictures is put back together', () => {
+  const line = (text: string, x: number, y: number, sureness = 90): Line => {
+    const words = text.split(/ (?=\S)/).reduce<Word[]>((all, w) => { const x0 = all.length ? all.at(-1)!.x1 + 10 : x; return w.startsWith('@') ? [...all, { text: w.slice(1), x0: 500, x1: 500 + w.length * 10, y0: y, y1: y + 20, sureness }] : [...all, { text: w, x0, x1: x0 + w.length * 10, y0: y, y1: y + 20, sureness }] }, [])
+    return { text: words.map((w) => w.text).join(' '), x0: x, x1: words.at(-1)!.x1, y0: y, y1: y + 20, sureness, words }
+  }
+  expect(joinLines([[line('Steps', 0, 0), line('1. Mix the oats and the honey then press it into', 0, 30), line('the pan and bake for', 0, 60), line('2. Cool', 0, 90)]]))
+    .toBe('Steps\n1. Mix the oats and the honey then press it into the pan and bake for\n2. Cool')
+  expect(joinLines([[line('e 3eggs', 0, 0, 25), line('« 11/2 cups oats', 0, 30), line('e 1tsp salt', 0, 60), line('w~ x', 0, 90, 5)]])).toBe('• 3 eggs\n• 1 1/2 cups oats\n• 1 tsp salt')
+  expect(findColumns([line('Soup', 0, 0), line('2 lemons @Warm the oil', 0, 40), line('1 onion @and cook it', 0, 70), line('3 cloves garlic @until soft', 0, 100)])).toMatchObject({ top: 40 })
+  expect(findColumns([line('Flour @200 g', 0, 0), line('Sugar @1/2 cup', 0, 30), line('Eggs @3', 0, 60)])).toBeNull()
+  expect(findColumns([line('Just some text', 0, 0), line('and more', 0, 30)])).toBeNull()
 })

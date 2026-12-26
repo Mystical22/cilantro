@@ -65,6 +65,10 @@ Text should nod to cilantro whenever it can. It lives in `web/src/words.ts` (app
 - the meaning has to be clear without getting the joke
 - Save, Cancel, Delete and form labels stay plain
 
+## Recipes from pictures
+
+"Paste it or say it" also takes screenshots and photos of a recipe. [Tesseract.js](https://github.com/naptha/tesseract.js) reads them in the browser, so pictures never leave the device. It's about 7 MB and only loads when someone adds a picture. `web/src/scan.ts` cleans up the photo, `web/src/core/scan.ts` puts wrapped lines and columns back together. It's good with printed text and bad with handwriting, so the picture stays on screen while you check.
+
 ## Servings and groceries
 
 A recipe can say how many servings it makes. A dish planned for Friday and Saturday is one batch if one batch is enough, times the number of people you're cooking for. Without servings, every planned day counts as a new batch. The grocery list follows the plan by itself (`web/src/core/groceries.ts`).

@@ -3,11 +3,12 @@ import { saveRecipe } from '../core/book'
 import { entries, newRecipe, sourceOf, videoIdIn, webLink, type Recipe } from '../core/recipe'
 import { tidy } from '../core/tidy'
 import { change } from '../store'
-import { go, Sheet, VibePicker } from '../ui'
+import { go, Sheet, useTask, VibePicker } from '../ui'
+import { readPictures } from '../scan'
 import { lookUpVideo, type Video } from '../video'
 import { words } from '../words'
 
-export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: string; onClose: (saved?: Recipe) => void }) {
+export function RecipeForm({ recipe, title, pictures = [], onClose }: { recipe: Recipe; title: string; pictures?: File[]; onClose: (saved?: Recipe) => void }) {
   const [draft, setDraft] = useState(recipe)
   const [ingredients, setIngredients] = useState(recipe.ingredients.join('\n'))
   const [steps, setSteps] = useState(recipe.steps.join('\n'))
@@ -42,6 +43,10 @@ export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: 
   return (
     <Sheet title={title} onClose={() => onClose()}>
       <form onSubmit={save} noValidate>
+        {pictures.length > 0 && <>
+          <p>{words.checkPicture}</p>
+          <div className="pictures">{pictures.map((file, i) => <Picture key={i} file={file} />)}</div>
+        </>}
         <label>Name<input value={draft.title} onChange={(e) => set({ title: e.target.value })} /></label>
         <fieldset>
           <legend>List</legend>
@@ -72,12 +77,26 @@ export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: 
   )
 }
 
+/** The picture a recipe was read from, to compare it with. */
+function Picture({ file }: { file: File }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const made = URL.createObjectURL(file)
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [file])
+  return url ? <a href={url} target="_blank" rel="noreferrer" aria-label="Open the picture"><img src={url} alt="The recipe you added" /></a> : null
+}
+
 /** Paste or say a recipe, then check what came out before saving. A YouTube link looks itself up. */
 export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?: string; onClose: (saved?: Recipe) => void }) {
   const [text, setText] = useState(start)
   const [result, setResult] = useState<Recipe>()
   const [video, setVideo] = useState<Video | null>(null)
   const [note, setNote] = useState('')
+  const [pictures, setPictures] = useState<File[]>([])
+  const [progress, setProgress] = useState(0)
+  const task = useTask()
   const link = webLink(text.match(/https?:\/\/\S+/)?.[0] ?? '') || (into?.link ?? '')
   const videoId = videoIdIn(link)
   const isReel = sourceOf(link) === 'instagram'
@@ -133,13 +152,41 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
     }
   }
 
-  if (result) return <RecipeForm recipe={result} title="Check it over" onClose={onClose} />
+  const open = (files: File[]) => files.length && task.run(async () => {
+    setProgress(0)
+    const seen = await readPictures(files, setProgress)
+    if (!seen) throw new Error("There wasn't any text to read. Try a sharper, straighter picture.")
+    const all = [text.trim(), seen].filter(Boolean).join('\n')
+    const found = read(all, video?.title)
+    setPictures(files)
+    if (found.ingredients.length) return setResult(found)
+    setText(all)
+    setNote(words.noIngredients)
+  })
+
+  if (result) return <RecipeForm recipe={result} title="Check it over" pictures={pictures} onClose={onClose} />
   return (
     <Sheet title={words.tidyTitle} onClose={() => onClose()}>
       <p>{words.tidyHint}</p>
       <label><span className="sr">Recipe</span>
-        <textarea rows={isReel || videoId ? 6 : 11} value={text} placeholder={words.tidyExample} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={isReel || videoId ? 6 : 11} value={text} placeholder={words.tidyExample} onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'))
+            if (files.length && !task.isBusy) { e.preventDefault(); open(files) }
+          }} />
       </label>
+      <div className="add-picture">
+        <label className="quiet file">{words.addPicture}
+          <input type="file" accept="image/*" multiple disabled={task.isBusy} onChange={(e) => {
+            const files = [...e.target.files ?? []]
+            e.target.value = ''
+            open(files)
+          }} />
+        </label>
+        <p role="status" className="small">{task.isBusy ? `${words.reading} ${progress ? `${Math.round(progress * 100)}%` : ''}` : words.pictureHint}</p>
+        {task.problem && <p role="alert">{task.problem}</p>}
+        {!isReel && !videoId && note && <p role="status">{note}</p>}
+      </div>
       {(isReel || videoId) && (
         <div className="from-video">
           {video?.title && <p className="row-title">{video.title}</p>}
@@ -150,7 +197,7 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
           </div>
         </div>
       )}
-      <div className="sheet-end"><button className="cut" disabled={!text.trim()} onClick={() => setResult(read(text, video?.title))}>{words.tidy}</button></div>
+      <div className="sheet-end"><button className="cut" disabled={!text.trim() || task.isBusy} onClick={() => setResult(read(text, video?.title))}>{words.tidy}</button></div>
     </Sheet>
   )
 }
@@ -187,7 +234,7 @@ export function AddRecipe({ shared = '', onClose }: { shared?: string; onClose: 
   return (
     <Sheet title={words.add} onClose={onClose}>
       <div className="ways">
-        <button className="row" onClick={() => setWay('paste')}><span><span className="row-title">Paste it or say it</span><span className="small">Reels, Shorts, captions, messy notes</span></span></button>
+        <button className="row" onClick={() => setWay('paste')}><span><span className="row-title">Paste it or say it</span><span className="small">Reels, Shorts, screenshots, messy notes</span></span></button>
         <button className="row" onClick={() => setWay('type')}><span><span className="row-title">Type it out</span><span className="small">Fill in each part yourself</span></span></button>
         <button className="row" onClick={() => setWay('restaurant')}><span><span className="row-title">From a restaurant</span><span className="small">A dish to learn at home</span></span></button>
       </div>
