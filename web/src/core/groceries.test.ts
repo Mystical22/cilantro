@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as b from './book'
-import { addOwn, addToGroceries, clearGroceries, keepUp, listPlanned, notListed, ownItems, servingsListed, setServings, toggleDish } from './groceries'
+import { addOwn, addToGroceries, clearGroceries, keepUp, listPlanned, notListed, ownItems, restoreGroceries, servingsListed, setServings, toggleDish } from './groceries'
 import { mergeBooks } from './merge'
 import { newRecipe } from './recipe'
 
@@ -103,6 +103,7 @@ test('a planned week goes on the list when asked', () => {
   expect(count(step(book, (x) => b.removeFromPlan(x, [x.plan[0].id])), 'soup')).toBe(1)
   // Taken off in the grocery run, or with the whole list, it can be added again.
   for (const off of [setServings(book, 'soup', 0), clearGroceries(book)]) expect([notListed(off, off.plan).length, off.groceries]).toEqual([3, []])
+  expect(restoreGroceries(clearGroceries(book), book)).toEqual(book)
   // Older books had everything planned on the list.
   const old = JSON.parse(JSON.stringify(book)); old.plan.forEach((p: any) => { delete p.isListed })
   expect(b.readBook(old).plan.map((p) => p.isListed)).toEqual([true, true, false, false, false])

@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { timesPlanned } from '../core/book'
-import { addOwn, batchesListed, clearGroceries, ownItems, removeItem, servingsListed, setServings, toggleDish } from '../core/groceries'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { timesPlanned, type Book } from '../core/book'
+import { addOwn, batchesListed, clearGroceries, ownItems, removeItem, restoreGroceries, servingsListed, setServings, toggleDish } from '../core/groceries'
 import { missing, pantryNames } from '../core/pantry'
 import { vibes, type Recipe } from '../core/recipe'
 import { aisles, dishesWith, goesWell } from '../core/shopping'
@@ -88,6 +89,28 @@ export function Groceries() {
   const inCart = book.groceries.filter((g) => g.isInCart).length
   const match = goesWell(picked, recipes, book.pantry)
   const toggle = (id: string) => { setNote(''); change((b) => toggleDish(b, id)) }
+  const [isAdding, setIsAdding] = useState(false)
+  const own = useRef<HTMLInputElement>(null), plus = useRef<HTMLButtonElement>(null)
+  function toggleAdding() {
+    setNote('')
+    // Phones only bring up the keyboard if the box gets the focus within the tap itself.
+    flushSync(() => setIsAdding(!isAdding))
+    if (isAdding) plus.current?.focus()
+    else own.current?.focus()
+  }
+  /** The list as it was before it was cleared, in case that was a slip. */
+  const [cleared, setCleared] = useState<Book | null>(null)
+  function clear() {
+    setNote('')
+    setCleared(book)
+    change(clearGroceries)
+  }
+  const undoClear = () => { if (cleared) change((b) => restoreGroceries(b, cleared)); setCleared(null) }
+  const send = () => task.run(async () => {
+    setNote('')
+    const left = book.groceries.filter((g) => !g.isInCart).map((g) => `${g.name} ${g.amount}`.trim()).join('\n')
+    if ((await sendText(left)) === 'copied') setNote('Copied, ready to paste.')
+  })
   const tick = (index: number) => change((b) => ({
     ...b, groceries: b.groceries.map((g, i) => (i === index ? { ...g, isInCart: !g.isInCart } : g)),
   }))
@@ -104,28 +127,36 @@ export function Groceries() {
         <p>{match.recipe.title} {match.extra.length ? `only needs ${match.extra.join(' and ')} on top` : 'needs nothing extra'}. <button className="inline" onClick={() => toggle(match.recipe.id)}>Add it too</button></p>
       )}
       {picked.length > 0 && !book.groceries.some((g) => !g.isOwn) && <p>{words.haveAll}.</p>}
-      <form className="own" onSubmit={(e) => {
-        e.preventDefault()
-        const field = e.currentTarget.elements.namedItem('own') as HTMLInputElement, text = field.value.trim()
-        if (!text) return
-        change((b) => addOwn(b, text))
-        setNote(`Added ${ownItems(text).map((g) => g.name).join(', ')}.`)
-        field.value = ''
-        field.focus()
-      }}>
-        <label>{words.ownTitle}<input name="own" autoComplete="off" enterKeyHint="done" placeholder={words.ownExample} /></label>
-        <button className="cut">Add</button>
-      </form>
-      <p className="small">{words.ownHint}</p>
-      <p role="status" className="small">{note}</p>
-
-      {book.groceries.length > 0 && (
-        <div className="shop">
+      <div className={`shop ${book.groceries.length ? '' : 'is-empty'}`}>
           <div className="basket">
+            <div className="basket-top">
+              {book.groceries.length > 0 && <>
+                <button className="corner-button" data-tip={words.send} aria-label={words.send} onClick={send}><svg viewBox="0 0 28 28" aria-hidden><path d="M24.5 3.5L17.5 24.5L12.5 15.5L3.5 10.5Z" /><path d="M24.5 3.5L12.5 15.5" /></svg></button>
+                <button className="corner-button" data-tip={words.clear} aria-label={words.clear} onClick={clear}><svg viewBox="0 0 28 28" aria-hidden><path d="M7 8.5L8.2 24H19.8L21 8.5" /><path d="M4.5 8.5H23.5M10.5 8.5V5H17.5V8.5M11.7 12.5L12.2 20M16.3 12.5L15.8 20" /></svg></button>
+              </>}
+              <button ref={plus} className={`corner-button plus ${isAdding ? 'open' : ''}`} data-tip={isAdding ? words.ownClose : words.ownOpen} aria-label={isAdding ? words.ownClose : words.ownOpen} aria-expanded={isAdding} onClick={toggleAdding}><svg viewBox="0 0 28 28" aria-hidden><path d="M14 5V23M5 14H23" /></svg></button>
+            </div>
+            {isAdding && <>
+              <form className="own" onKeyDown={(e) => { if (e.key === 'Escape') toggleAdding() }} onSubmit={(e) => {
+                e.preventDefault()
+                const text = own.current!.value.trim()
+                if (!text) return
+                change((b) => addOwn(b, text))
+                setNote(`Added ${ownItems(text).map((g) => g.name).join(', ')}.`)
+                own.current!.value = ''
+                own.current!.focus()
+              }}>
+                <label>{words.ownTitle}<input ref={own} name="own" autoComplete="off" enterKeyHint="done" placeholder={words.ownExample} /></label>
+                <button className="cut">Add</button>
+              </form>
+              <p className="small own-hint">{words.ownHint}</p>
+            </>}
+            <p role="status" className="small">{note}{cleared && !book.groceries.length && <>{words.cleared} <button className="inline" onClick={undoClear}>Undo</button></>}</p>
+            {task.problem && <p role="alert">{task.problem}</p>}
             <Pile basket names={book.groceries.filter((g) => g.isInCart).map((g) => drawingOf(g.name))} />
-            <p className="small">{inCart} of {book.groceries.length} in the basket</p>
+            {book.groceries.length > 0 && <p className="small">{inCart} of {book.groceries.length} in the basket</p>}
           </div>
-          <section className="list">
+          {book.groceries.length > 0 && <section className="list">
             {aisles.filter((aisle) => book.groceries.some((g) => g.aisle === aisle)).map((aisle) => (
               <div key={aisle}>
                 <div className="aisle">
@@ -146,19 +177,8 @@ export function Groceries() {
                 ))}
               </div>
             ))}
-          </section>
-        </div>
-      )}
-      {book.groceries.length > 0 && (
-        <div className="actions">
-          <button className="quiet" onClick={() => task.run(async () => {
-            const left = book.groceries.filter((g) => !g.isInCart).map((g) => `${g.name} ${g.amount}`.trim()).join('\n')
-            if ((await sendText(left)) === 'copied') setNote('Copied, ready to paste.')
-          })}>Send the list</button>
-          <button className="quiet" onClick={() => { change(clearGroceries); setNote('') }}>Clear the list</button>
-        </div>
-      )}
-      {task.problem && <p role="alert">{task.problem}</p>}
+          </section>}
+      </div>
     </>
   )
 }

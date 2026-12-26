@@ -1,4 +1,4 @@
-import { findRecipe, stillPlanned, type Book, type PlannedMeal } from './book'
+import { findRecipe, readBook, stillPlanned, type Book, type PlannedMeal } from './book'
 import { today } from './days'
 import type { Recipe } from './recipe'
 import { sized } from './scale'
@@ -66,6 +66,12 @@ export function listPlanned(book: Book, meals: PlannedMeal[]): Book {
 
 /** Takes everything off, also what was typed in. */
 export const clearGroceries = (book: Book): Book => ({ ...shopFor(book, []), groceries: [] })
+
+/** Puts back a list that was cleared, as it was in `old`. */
+export const restoreGroceries = (book: Book, old: Book): Book => readBook({
+  ...book, groceries: old.groceries, shopFor: old.shopFor, extraServings: old.extraServings,
+  plan: book.plan.map((p) => (old.plan.some((o) => o.id === p.id && o.isListed) ? { ...p, isListed: true } : p)),
+})
 
 /** Reads what someone typed or said: "2 lemons, paper towels and oat milk" is three things. */
 export function ownItems(text: string): GroceryItem[] {
