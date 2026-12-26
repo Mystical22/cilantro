@@ -241,6 +241,7 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .welcome-title h1 { font-size: clamp(1.5rem, 8vw, 5rem); }
 .enter { flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
 .enter svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.mine, .plots, .last { display: grid; gap: 24px; }
 .me { display: flex; align-items: center; gap: 18px; }
 .me h1 { min-width: 0; overflow-wrap: anywhere; }
 .me .drawing { flex: none; width: clamp(84px, 22vw, 128px); height: clamp(84px, 22vw, 128px); }
@@ -539,6 +540,25 @@ section > [role=status]:empty { display: none; }
   .end { justify-items: start; }
 
   .welcome .hero { height: 320px; margin-top: -28px; }
+  /* The profile: a leaf, a name and the numbers across the top, then the rest side by side. */
+  .mine { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 20px 0 40px; border-bottom: 1px solid var(--rule); }
+  .me { gap: clamp(20px, 3vw, 44px); min-width: 0; }
+  .me .drawing { width: clamp(130px, 17vw, 230px); height: clamp(130px, 17vw, 230px); }
+  .me h1 { font-size: clamp(2.6rem, 5.8vw, 5rem); }
+  .plots .who { flex-wrap: wrap; gap: 0 16px; }
+  .mine .counts { flex: none; grid-template-columns: repeat(3, auto); padding: 0; border: 0; }
+  .mine .counts div { padding: 6px clamp(14px, 2.2vw, 34px); }
+  .mine .counts div + div { border-left: 1px solid var(--grid); }
+  .mine .counts div:last-child { padding-right: 0; }
+  .mine .counts dt { white-space: nowrap; }
+  .mine .counts dd { font-size: clamp(2.6rem, 4.6vw, 4rem); }
+  .plots { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; margin-top: -30px; border-bottom: 1px solid var(--rule); }
+  .plots > section { padding: 36px clamp(18px, 2.6vw, 40px) 44px; }
+  .plots > section:first-child { padding-left: 0; }
+  .plots > section:last-child { padding-right: 0; }
+  .plots > section + section { border-left: 1px solid var(--grid); }
+  .plots .choices .cut { flex-basis: 200px; }
+  .last { display: flex; align-items: center; justify-content: space-between; }
   .tour { grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
   .tour li { display: block; border: 0; padding: 30px clamp(12px, 1.7vw, 22px); }
   .tour li + li { border-left: 1px solid var(--grid); }

@@ -59,23 +59,29 @@ export function Profile() {
   const own = book.recipes.filter((r) => !isSample(r))
   return (
     <>
-      <header className="me"><Drawing name="portrait" /><h1>{words.bunch(name)}</h1></header>
-      <dl className="counts">
-        {([['Recipes', own.filter((r) => r.shelf === 'mine').length], ['Want to try', own.filter((r) => r.shelf === 'wantToTry').length], ['Meals logged', book.meals.filter((m) => !m.recipeId?.startsWith('sample-')).length]] as const).map(([name, count]) => (
-          <div key={name}><dt>{name}</dt><dd>{count}</dd></div>
-        ))}
-      </dl>
-      <Account />
-      <Backup />
-      {words.contactLink && (
-        <section>
-          <h2>{words.contactTitle}</h2>
-          <p>{words.contactDetail}</p>
-          <div><a className="quiet" href={words.contactLink} target="_blank" rel="noreferrer">{words.contactAction}</a></div>
-        </section>
-      )}
-      <footer><p className="credit">{words.credit}</p></footer>
-      <DeleteAccount />
+      <div className="mine">
+        <header className="me"><Drawing name="portrait" /><h1>{words.bunch(name)}</h1></header>
+        <dl className="counts">
+          {([['Recipes', own.filter((r) => r.shelf === 'mine').length], ['Want to try', own.filter((r) => r.shelf === 'wantToTry').length], ['Meals logged', book.meals.filter((m) => !m.recipeId?.startsWith('sample-')).length]] as const).map(([name, count]) => (
+            <div key={name}><dt>{name}</dt><dd>{count}</dd></div>
+          ))}
+        </dl>
+      </div>
+      <div className="plots">
+        <Account />
+        <Backup />
+        {words.contactLink && (
+          <section>
+            <h2>{words.contactTitle}</h2>
+            <p>{words.contactDetail}</p>
+            <div><a className="quiet" href={words.contactLink} target="_blank" rel="noreferrer">{words.contactAction}</a></div>
+          </section>
+        )}
+      </div>
+      <div className="last">
+        <footer><p className="credit">{words.credit}</p></footer>
+        <DeleteAccount />
+      </div>
     </>
   )
 }
