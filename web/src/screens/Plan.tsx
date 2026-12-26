@@ -4,12 +4,11 @@ import { addToPlan, findRecipe, movePlanned, planFor, removeFromPlan, slots, typ
 import { addDays, dateOf, longDay, today } from '../core/days'
 import { fillWeek } from '../core/plan'
 import type { Recipe } from '../core/recipe'
-import { sharedIn } from '../core/shopping'
 import { useDrag } from '../drag'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
 import { AskServings, Back, Eaters } from '../ui'
-import { listed, words } from '../words'
+import { words } from '../words'
 
 /** A recipe picked from the row, or a meal that's already on the plan. */
 interface Picked { recipeId: string; planId?: string }
@@ -40,7 +39,6 @@ export function Plan() {
     .filter((r) => (!only || r.vibes.includes(only)) && (!wanted || [r.title, ...r.vibes, ...r.ingredients].some((t) => t.toLowerCase().includes(wanted))))
     .sort((a, b) => (spot ? Number(b.vibes.includes(spot.slot)) - Number(a.vibes.includes(spot.slot)) : 0) || a.title.localeCompare(b.title))
   const weekRecipes = [...new Set(week.map((p) => p.recipeId))].map((id) => findRecipe(book, id)).filter((r) => r !== undefined)
-  const shared = sharedIn(weekRecipes)
 
   function put({ recipeId, planId }: Picked, day: string, slot: Slot) {
     change((b) => (planId ? movePlanned(b, planId, day, slot) : addToPlan(b, [{ day, slot, recipeId }])))
@@ -161,7 +159,6 @@ export function Plan() {
         <p role="status" className="small">{note}</p>
         <Eaters />
         <AskServings recipes={weekRecipes} />
-        {shared.length > 0 && <p>Used more than once, so prep it together: {listed(shared)}.</p>}
         {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your diary</a> or <a className="inline" href="#/kitchen/groceries">shop for it</a>. Your grocery list keeps up by itself.</p>}
       </section>
 
