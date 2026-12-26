@@ -13,9 +13,9 @@ export function Backup() {
   return (
     <section>
       <h2>{words.backupTitle}</h2>
-      <div className="choices">
-        <button className="cut" disabled={task.isBusy} onClick={() => task.run(async () => sendFile(await backup()))}>Save a backup</button>
-        <label className="file cut">Restore a backup
+      <div className="actions">
+        <button className="quiet" disabled={task.isBusy} onClick={() => task.run(async () => sendFile(await backup()))}>Save a backup</button>
+        <label className="quiet file">Restore a backup
           <input type="file" accept=".json,application/json" onChange={(e) => {
             const chosen = e.target.files?.[0]
             e.target.value = ''

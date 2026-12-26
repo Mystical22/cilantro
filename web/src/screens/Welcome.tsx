@@ -51,6 +51,8 @@ export function Welcome({ isNew, onClose }: { isNew: boolean; onClose: () => voi
           </li>
         ))}
       </ol>
+      {/* New people get this link on the next page, with the account. */}
+      {!isNew && <p className="small"><a href="#/privacy">What Cilantro keeps</a></p>}
     </main>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { deleteAccount, hasAccounts, prepare, signOut, sync, useAccount } from '../account'
+import { deleteAccount, hasAccounts, prepare, signOut, useAccount } from '../account'
 import { isSample } from '../samples'
 import { useStore } from '../store'
 import { Back, Confirm, useTask } from '../ui'
@@ -10,7 +10,6 @@ import { SignIn } from './SignIn'
 function Account() {
   const account = useAccount()
   const task = useTask()
-  const [isDeleting, setIsDeleting] = useState(false)
   useEffect(() => { if (hasAccounts) prepare().catch(() => {}) }, [])
 
   return (
@@ -18,25 +17,37 @@ function Account() {
       <h2>{account.status === 'in' ? words.accountTitle : words.signInTitle}</h2>
       {account.status === 'in' ? (
         <>
-          <p>{account.email}</p>
-          <p role="status" className="small">{account.problem || words.sync[account.sync]}</p>
-          <div className="actions">
-            <button className="quiet" disabled={task.isBusy} onClick={() => sync()}>Sync now</button>
+          <div className="who">
+            <p>{account.email}</p>
             <button className="quiet" disabled={task.isBusy} onClick={() => task.run(signOut)}>Sign out</button>
-            <button className="quiet" disabled={task.isBusy} onClick={() => setIsDeleting(true)}>Delete account</button>
           </div>
+          {/* It syncs by itself, so there's only something to say when it can't. */}
+          <p role="status" className="small">{account.problem || (account.sync === 'waiting' && words.offline)}</p>
         </>
       ) : hasAccounts ? (
         <SignIn action="Sign in with Google" />
       ) : <p>{words.noAccounts}</p>}
       {task.problem && <p role="alert">{task.problem}</p>}
-      <p className="small"><a href="#/privacy">What Cilantro keeps</a></p>
+    </section>
+  )
+}
+
+/** Last on the page, away from everything that gets tapped often. */
+function DeleteAccount() {
+  const { status } = useAccount()
+  const task = useTask()
+  const [isDeleting, setIsDeleting] = useState(false)
+  if (status !== 'in') return null
+  return (
+    <div>
+      <button className="quiet" disabled={task.isBusy} onClick={() => setIsDeleting(true)}>Delete account</button>
+      {task.problem && <p role="alert">{task.problem}</p>}
       {isDeleting && (
         <Confirm title="Delete your account?" action="Delete" onClose={() => setIsDeleting(false)}
           detail="Your account and the recipe book in it are deleted for good. The recipes on this device stay here. Google will ask you to confirm it's you."
           onYes={() => { setIsDeleting(false); task.run(deleteAccount) }} />
       )}
-    </section>
+    </div>
   )
 }
 
@@ -54,7 +65,15 @@ export function Profile() {
       </dl>
       <Account />
       <Backup />
+      {words.contactLink && (
+        <section>
+          <h2>{words.contactTitle}</h2>
+          <p>{words.contactDetail}</p>
+          <div><a className="quiet" href={words.contactLink} target="_blank" rel="noreferrer">{words.contactAction}</a></div>
+        </section>
+      )}
       <footer><p className="credit">{words.credit}</p></footer>
+      <DeleteAccount />
     </>
   )
 }
@@ -62,7 +81,7 @@ export function Profile() {
 export function Privacy() {
   return (
     <>
-      <Back to="/profile">{words.profile}</Back>
+      <Back to="/welcome">{words.help}</Back>
       <h1>What Cilantro keeps</h1>
       <div className="prose">
         <h2>Without an account</h2>
