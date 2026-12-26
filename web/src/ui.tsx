@@ -137,16 +137,15 @@ export function Eaters() {
 }
 
 /** Asks how much a dish makes once it's planned for more than one meal, since one batch may be enough. */
-/** Asks once how much a recipe makes: when it's planned more than once, or whenever it's `needed`. */
-export function AskServings({ recipes, needed = false }: { recipes: Recipe[]; needed?: boolean }) {
+export function AskServings({ recipes }: { recipes: Recipe[] }) {
   const { book } = useStore()
-  return recipes.filter((r) => !r.makes && r.ingredients.length && (needed || timesPlanned(book, r.id) > 1)).map((r) => (
+  return recipes.filter((r) => !r.makes && r.ingredients.length && timesPlanned(book, r.id) > 1).map((r) => (
     <form key={r.id} className="ask" onSubmit={(e) => {
       e.preventDefault()
       const makes = Number(new FormData(e.currentTarget).get('makes'))
       if (makes > 0) change((b) => saveRecipe(b, { ...r, makes }))
     }}>
-      <label>{needed ? `How many servings does ${r.title} make?` : `${r.title} is planned ${timesPlanned(book, r.id)}x. How many servings does the recipe make?`}
+      <label>{`${r.title} is planned ${timesPlanned(book, r.id)}x. How many servings does the recipe make?`}
         <input name="makes" type="number" min="1" max="999" required inputMode="numeric" /></label>
       <button className="cut">Save</button>
     </form>

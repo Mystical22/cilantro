@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react'
 import { deleteMeal, earlierPhotos, findRecipe, isPhotoUsed, logMeal, mealsOn, planOn, saveRecipe, type Meal } from '../core/book'
 import { addDays, dateOf, longDay, monthGrid, today, weekName, weekOf } from '../core/days'
-import { shares, summarize } from '../core/nutrition'
+import { summarize } from '../core/nutrition'
 import { newId, newRecipe } from '../core/recipe'
 import { CutOut, isCutOut, openPhoto, save as savedPicture } from '../CutOut'
-import { LeafPie } from '../LeafPie'
+import { FoodSprig } from '../FoodSprig'
 import { deletePhoto, savePhoto, usePhoto } from '../photos'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
-import { AskServings, Confirm, monthName, MonthTop, RecipeRow, Sheet, Turn, useTask } from '../ui'
+import { Confirm, monthName, MonthTop, RecipeRow, Sheet, Turn, useTask } from '../ui'
 import { words } from '../words'
 
 export function Harvest() {
@@ -137,13 +137,11 @@ function NutritionSummary({ period, days, onClose }: { period: string; days: str
     <Sheet title={words.nutrition} dismiss="Done" onClose={onClose}>
       <div className="nutrition">
         <h3>{period}</h3>
-        {sum.counted > 0 ? <>
+        {sum.meals > 0 ? <>
           <p>{words.nutritionLeaf}</p>
-          <LeafPie shares={shares(sum.total)} />
-          <p className="small">From {sum.counted} {sum.counted === 1 ? 'meal' : 'meals'} on {sum.days} {sum.days === 1 ? 'day' : 'days'}. {words.nutritionNote} {sum.isRough && words.nutritionPortions}</p>
-        </> : !sum.noServings.length && <p>{words.nutritionEmpty}</p>}
-        {sum.noServings.length > 0 && <p>{words.nutritionServings}</p>}
-        <AskServings recipes={sum.noServings} needed />
+          <FoodSprig meals={sum.meals} had={sum.had} />
+          <p className="small">{words.nutritionNote(sum.meals)}</p>
+        </> : <p>{words.nutritionEmpty}</p>}
         {sum.notCounted.length > 0 && <p className="small">Not counted, no ingredients to go by: {sum.notCounted.join(', ')}.</p>}
         {sum.unknown.length > 0 && <p className="small">Left out, not sure what's in them: {sum.unknown.join(', ')}.</p>}
       </div>

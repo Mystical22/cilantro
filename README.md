@@ -82,7 +82,7 @@ Signing in with Google is optional and keeps one recipe book on several devices.
 
 ## Nutrition
 
-The diary shows where a week's or a month's energy came from (protein, carbs, fat, fiber) as a pie chart shaped like a cilantro leaf. It's a rough estimate from the ingredients (`web/src/core/nutrition.ts`, `web/src/LeafPie.tsx`). It counts one serving per logged meal, uses typical portions when a recipe has no amounts, and says what it left out.
+The diary shows which food groups a week's or a month's meals had, as a cilantro sprig with a leaf for each: veggies, fruit, grains, protein and dairy. A leaf fills in as more of the meals have that food. It reads the ingredients (`web/src/core/nutrition.ts`), so it works without amounts, and it says what it left out. The sprig is painted with the same brushes as the dishes (`web/src/FoodSprig.tsx`).
 
 ## Servings and groceries
 

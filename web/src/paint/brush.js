@@ -49,8 +49,9 @@ export const carrot = (x, y, s, rot) => G(P('M-20 -46C-8 -56 10 -56 20 -46C24 -1
 /** Starts the scatter from a known place, so the same recipe always gets the same picture. */
 export const reseed = (n) => { seed = (Math.abs(Math.floor(n)) % 2147483646) + 1 }
 
-/** Finishes a drawing with paper grain, dry brush speckles and slightly rough edges, like gouache. */
-export const gouache = (drawing, i, size = 480) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="-8 -8 216 216"><filter id="p${i}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+/** Finishes a drawing with paper grain, dry brush speckles and slightly rough edges, like gouache.
+ * It's 216 wide and as tall as you say. */
+export const gouache = (drawing, i, size = 480, tall = 216) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size * tall / 216}" viewBox="-8 -8 216 ${tall}"><filter id="p${i}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="${i}" result="w"/>
 <feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G" result="s"/>
 <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="${i + 90}" result="g"/>
