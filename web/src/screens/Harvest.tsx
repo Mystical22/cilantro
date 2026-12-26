@@ -137,10 +137,7 @@ function NutritionSummary({ period, days, onClose }: { period: string; days: str
     <Sheet title={words.nutrition} dismiss="Done" onClose={onClose}>
       <div className="nutrition">
         <h3>{period}</h3>
-        {sum.meals > 0 ? <>
-          <p>{words.nutritionLeaf}</p>
-          <FoodSprig meals={sum.meals} had={sum.had} />
-        </> : <p>{words.nutritionEmpty}</p>}
+        {sum.meals > 0 ? <FoodSprig {...sum} /> : <p>{words.nutritionEmpty}</p>}
         {sum.notCounted.length > 0 && <p className="small">Not counted, no ingredients to go by: {sum.notCounted.join(', ')}.</p>}
         {sum.unknown.length > 0 && <p className="small">Left out, not sure what's in them: {sum.unknown.join(', ')}.</p>}
       </div>

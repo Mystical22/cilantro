@@ -15,18 +15,46 @@ export const T = (s, x, y, size, fill, more = '') => `<text x="${x}" y="${y}" fo
  * @param {number} n @param {number} r @param {(x: number, y: number, i: number) => string} f */
 export const dots = (n, r, f, x = 100, y = 100) => many(n, (i) => { const a = i * 2.4 + rnd(.5), d = r * Math.sqrt((i + .5) / n); return f(x + d * Math.cos(a), y + d * Math.sin(a), i) })
 
+/** The edge of a cilantro leaf that is s long, from the lower left round to the lower right. It grows from 0, 0. */
+export const frondEdge = (s) => Array.from({ length: 61 }, (_, i) => {
+  const t = -1 + i / 30
+  const lobe = .52 + .48 * Math.pow(Math.abs(Math.cos(t * Math.PI * 1.5)), .55)
+  const tooth = i % 4 < 2 ? 1 : .86
+  const r = s * lobe * tooth * (1 - .16 * Math.abs(t)), an = t * 2 - Math.PI / 2
+  return [r * Math.cos(an), r * Math.sin(an)]
+})
+const frondVeins = (s, b) => [-1.3, -.65, 0, .65, 1.3].map((v) => L(`M0 ${s * .12}L${s * .66 * Math.sin(v)} ${-s * .66 * Math.cos(v)}`, b, s * .035, 'opacity=".55"')).join('')
+
 /** One cilantro leaf: a fan of three lobes with little teeth. */
 export function frond(x, y, s, rot, a, b = a) {
-  const pts = []
-  for (let i = 0; i <= 60; i++) {
-    const t = -1 + i / 30
-    const lobe = .52 + .48 * Math.pow(Math.abs(Math.cos(t * Math.PI * 1.5)), .55)
-    const tooth = i % 4 < 2 ? 1 : .86
-    const r = s * lobe * tooth * (1 - .16 * Math.abs(t)), an = t * 2 - Math.PI / 2
-    pts.push(`${(r * Math.cos(an)).toFixed(1)} ${(r * Math.sin(an)).toFixed(1)}`)
-  }
-  const veins = [-1.3, -.65, 0, .65, 1.3].map((v) => L(`M0 ${s * .12}L${s * .66 * Math.sin(v)} ${-s * .66 * Math.cos(v)}`, b, s * .035, 'opacity=".55"')).join('')
+  const pts = frondEdge(s).map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`)
+  const veins = frondVeins(s, b)
   return G(P(`M0 ${s * .22}L${pts.join('L')}Z`, a, `stroke="${a}" stroke-width="${s * .06}" stroke-linejoin="round"`) + veins, `translate(${x} ${y}) rotate(${rot})`)
+}
+
+/**
+ * The same leaf cut into slices like a pie, fanning out from the stem. Each slice covers its true part of the leaf.
+ * @param {number} s @param {{ part: number, color: string }[]} slices
+ */
+export function frondPie(s, slices) {
+  const edge = frondEdge(s), area = [0]
+  for (let i = 1; i < edge.length; i++) area.push(area[i - 1] + (edge[i - 1][0] * edge[i][1] - edge[i - 1][1] * edge[i][0]) / 2)
+  const spot = (part) => {
+    const want = Math.min(1, part) * area[60], i = Math.min(60, Math.max(1, area.findIndex((a) => a >= want - 1e-9))), f = (want - area[i - 1]) / (area[i] - area[i - 1])
+    return { i, at: [0, 1].map((k) => edge[i - 1][k] + (edge[i][k] - edge[i - 1][k]) * f) }
+  }
+  const line = (points) => points.map((p) => p.map((n) => n.toFixed(1)).join(' ')).join('L')
+  let done = 0
+  const cuts = []
+  const painted = slices.map(({ part, color }) => {
+    const from = spot(done), to = spot(done += part)
+    if (done < 1 - 1e-9) cuts.push(to.at)
+    // Painted a bit past the edge: the mask below cuts the leaf out, with its soft teeth and a gap between slices.
+    return P(`M0 0L${line([from.at, ...edge.slice(from.i, to.i), to.at].map((p) => p.map((n) => n * 1.3)))}Z`, color)
+  }).join('')
+  const shape = P(`M0 0L${line(edge)}Z`, '#fff', `stroke="#fff" stroke-width="${s * .06}" stroke-linejoin="round"`)
+    + cuts.map((c) => L(`M0 0L${line([c.map((n) => n * 1.1)])}`, '#000', s * .03)).join('')
+  return `<mask id="leaf" maskUnits="userSpaceOnUse" x="${-s * 1.2}" y="${-s * 1.2}" width="${s * 2.4}" height="${s * 2.4}">${shape}</mask><g mask="url(#leaf)">${painted}${frondVeins(s, '#2b2a2266')}</g>`
 }
 export const leaf = (x, y, w, h, rot, a, b) => G(P(`M0 ${h / 2}C${w * .7} ${h * .2} ${w * .5} ${-h * .4} 0 ${-h / 2}C${-w * .5} ${-h * .4} ${-w * .7} ${h * .2} 0 ${h / 2}`, a) + L(`M0 ${h / 2}L0 ${-h * .36}`, b, 2.5), `translate(${x} ${y}) rotate(${rot})`)
 

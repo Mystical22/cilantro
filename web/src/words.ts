@@ -100,7 +100,6 @@ export const words = {
   photosStay: 'Meal photos stay on the device you added them on.',
   sync: { saving: 'Saving...', saved: 'Everything is saved to your account.', waiting: "You're offline. Changes are safe here and will save when you're back.", failed: '' },
   nutrition: 'Nutrition summary',
-  nutritionLeaf: 'How many of your meals had each food. A full leaf means all of them.',
   nutritionEmpty: 'No leaves here yet. Log a meal that has a recipe with ingredients.',
   cutDish: 'Snip it out',
   cutHint: 'Fit the outline loosely around your dish.',

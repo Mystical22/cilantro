@@ -385,9 +385,32 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .nutrition { display: grid; gap: 18px; }
 .sprig { position: relative; width: 100%; max-width: 360px; margin: 18px auto 0; }
 .sprig img { display: block; width: 100%; }
-.sprig ul { padding: 0; list-style: none; }
-.sprig li { position: absolute; translate: -50%; font-size: 0.9375rem; line-height: 1.25; text-align: center; white-space: nowrap; }
-.sprig b { display: block; font: 1.25rem/1.1 var(--serif); text-transform: capitalize; }
+.sprig button { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 0.9375rem; line-height: 1.25; }
+.sprig button.crown { justify-content: flex-start; }
+.sprig button:disabled { cursor: default; }
+.sprig b { font: 1.25rem/1.1 var(--serif); text-transform: capitalize; }
+.leaf-pie { display: grid; justify-items: start; }
+.leaf-pie h3 { margin-top: 10px; font-size: 1.9rem; text-transform: capitalize; }
+.leaf-pie .zoom { position: relative; width: 100%; max-width: 360px; margin: 0 auto; }
+.leaf-pie .pie { position: relative; display: block; width: 100%; }
+.leaf-pie .passing { position: absolute; inset: 0 0 auto; width: 100%; opacity: 0; pointer-events: none; }
+.leaf-pie ul { width: 100%; padding: 0; margin-top: 10px; list-style: none; }
+.leaf-pie li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--grid); }
+.leaf-pie li i { flex: none; width: 16px; height: 16px; clip-path: var(--cut); }
+.leaf-pie li span::first-letter { text-transform: uppercase; }
+.leaf-pie li span { display: inline-block; }
+.leaf-pie li small { display: block; font-size: 0.9375rem; line-height: 1.35; color: var(--soft); }
+.leaf-pie li b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .sprig button:enabled:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .leaf-pie { overflow: clip; overflow-clip-margin: 16px; }
+  .leaf-pie .pie { transform-origin: var(--joint); animation: leaf-grow 0.55s cubic-bezier(0.3, 0.9, 0.3, 1); }
+  .leaf-pie .passing { transform-origin: var(--leaf); animation: leaf-pass 0.4s ease-out; }
+  .leaf-pie h3, .leaf-pie ul { animation: leaf-tell 0.3s 0.25s backwards; }
+}
+@keyframes leaf-grow { from { transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(var(--small)); } }
+@keyframes leaf-pass { from { opacity: 1; } to { opacity: 0; transform: scale(2.2); } }
+@keyframes leaf-tell { from { opacity: 0; } }
 .nutrition thead th { font-size: 0.9375rem; color: var(--soft); }
 .day { scroll-margin-bottom: 90px; }
 .day h3 { margin-top: 14px; }

@@ -82,7 +82,7 @@ Signing in with Google is optional and keeps one recipe book on several devices.
 
 ## Nutrition
 
-The diary shows which food groups a week's or a month's meals had, as a cilantro sprig with a leaf for each: veggies, fruit, grains, protein and dairy. A leaf fills in as more of the meals have that food. It reads the ingredients (`web/src/core/nutrition.ts`), so it works without amounts, and it says what it left out. The sprig is painted with the same brushes as the dishes (`web/src/FoodSprig.tsx`).
+The diary shows which food groups a week's or a month's meals had, as a cilantro sprig with a leaf for each: veggies, fruit, grains, protein and dairy. A leaf fills in as more of the meals have that food. Tap one and it opens into a pie of the foods behind it, counted by how many meals had them. It reads the ingredients (`web/src/core/nutrition.ts`), so it works without amounts, and it says what it left out. The sprig is painted with the same brushes as the dishes (`web/src/FoodSprig.tsx`).
 
 ## Servings and groceries
 
