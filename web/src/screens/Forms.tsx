@@ -168,6 +168,16 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
     setNote(words.noIngredients)
   })
 
+  const picker = (label: string) => (
+    <label className="quiet file">{label}
+      <input type="file" accept="image/*" multiple disabled={task.isBusy} onChange={(e) => {
+        const files = [...e.target.files ?? []]
+        e.target.value = ''
+        open(files)
+      }} />
+    </label>
+  )
+
   if (result) return <RecipeForm recipe={result} title="Check it over" pictures={pictures} onClose={onClose} />
   return (
     <Sheet title={words.tidyTitle} onClose={() => onClose()}>
@@ -180,14 +190,8 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
           }} />
       </label>
       <div className="add-picture">
-        <label className="quiet file">{words.addPicture}
-          <input type="file" accept="image/*" multiple disabled={task.isBusy} onChange={(e) => {
-            const files = [...e.target.files ?? []]
-            e.target.value = ''
-            open(files)
-          }} />
-        </label>
-        <p role="status" className="small">{task.isBusy ? `${words.reading} ${progress ? `${Math.round(progress * 100)}%` : ''}` : words.pictureHint}</p>
+        {!isReel && picker(words.addPicture)}
+        <p role="status" className="small">{task.isBusy ? `${words.reading} ${progress ? `${Math.round(progress * 100)}%` : ''}` : isReel ? '' : words.pictureHint}</p>
         {task.problem && <p role="alert">{task.problem}</p>}
         {!isReel && !videoId && note && <p role="status">{note}</p>}
       </div>
@@ -197,7 +201,7 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
           <p role="status">{note || (isReel ? words.reelHint : '')}</p>
           <div className="actions">
             <a className="quiet" href={link} target="_blank" rel="noreferrer">{isReel ? words.openReel : words.openVideo}</a>
-            <button className="quiet" onClick={paste}>{isReel ? words.pasteCaption : 'Paste what I copied'}</button>
+            {isReel ? picker(words.addScreenshot) : <button className="quiet" onClick={paste}>Paste what I copied</button>}
           </div>
         </div>
       )}
