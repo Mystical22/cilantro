@@ -51,8 +51,10 @@ test('servings are counted by hand and with the plan', () => {
   book = step(book, (x) => setServings(x, 'bars', 1))
   expect([count(book), list(book)]).toEqual([1, ['yogurt 500 g']])
   expect(list(step(book, (x) => setServings(x, 'bars', 9)))).toEqual(['yogurt 1000 g'])
-  // The plan adds to it, and taking the meal off again leaves what was added by hand.
-  const planned = step(book, plan('2099-01-01'))
+  // The one added by hand covers the planned one. Another on top stays when the meal comes off again.
+  expect(count(step(book, plan('2099-01-01')))).toBe(1)
+  expect(count(step(step(book, (x) => setServings(x, 'bars', 3)), plan('2099-01-01')))).toBe(3)
+  const planned = step(step(book, plan('2099-01-01')), (x) => setServings(x, 'bars', 2))
   expect(count(planned)).toBe(2)
   // Servings are per person, and the ingredients grow with everyone who's eating.
   const forFive = step(planned, (x) => ({ ...x, eaters: 5 }))
@@ -127,4 +129,17 @@ test('cooking for more people says what it does', () => {
   expect(says({ ...book, eaters: 3 }, 'soup')).toBe('Ingredients tripled.')
   expect(says({ ...book, eaters: 4 }, 'soup')).toBe('Ingredients times 4.')
   expect(list(step(book, (x) => ({ ...x, eaters: 1 })))).toEqual(['onion 1', 'carrots 2', 'yogurt 500 g'])
+})
+
+test('cooking for two never counts twice, whatever the order', () => {
+  type Edit = (book: b.Book) => b.Book
+  const plan: Edit = (x) => b.addToPlan(x, [{ day: '2099-01-01', slot: 'dinner', recipeId: 'soup' }])
+  const addWeek: Edit = (x) => listPlanned(x, x.plan), forTwo: Edit = (x) => ({ ...x, eaters: 2 }), forOne: Edit = (x) => ({ ...x, eaters: 1 })
+  const byHand: Edit = (x) => setServings(x, 'soup', 1), fromCard: Edit = (x) => addToGroceries(x, 'soup')
+  const run = (...edits: Edit[]) => list(edits.reduce((x, edit) => keepUp(x, edit(x)), start))
+  for (const order of [
+    [plan, addWeek, forTwo], [plan, forTwo, addWeek], [forTwo, plan, addWeek], [plan, forTwo, addWeek, addWeek, forTwo],
+    [byHand, forTwo, plan, addWeek], [fromCard, plan, forTwo, addWeek], [forTwo, fromCard, plan, addWeek], [plan, addWeek, fromCard, forTwo],
+    [plan, addWeek, forTwo, forOne, forTwo], [plan, forTwo, addWeek, clearGroceries, addWeek],
+  ]) expect(run(...order)).toEqual(['onion 2', 'carrots 4'])
 })

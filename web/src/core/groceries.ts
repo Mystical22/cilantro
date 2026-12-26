@@ -72,7 +72,15 @@ export const notListed = (book: Book, meals: PlannedMeal[]) =>
 export function listPlanned(book: Book, meals: PlannedMeal[]): Book {
   const added = notListed(book, meals)
   const plan = book.plan.map((p) => (added.some((a) => a.id === p.id) ? { ...p, isListed: true } : p))
-  return shopFor({ ...book, plan }, [...new Set([...book.shopFor, ...added.map((p) => p.recipeId)])])
+  // What was added by hand before covers these meals, so the same dinner isn't bought twice.
+  const extraServings = { ...book.extraServings }
+  for (const id of new Set(added.map((p) => p.recipeId))) {
+    const recipe = findRecipe(book, id)!
+    if (!(extraServings[id] > 0) || servingsPlanned(book, recipe)) continue
+    extraServings[id] = Math.max(0, extraServings[id] - added.filter((p) => p.recipeId === id).length)
+    if (!extraServings[id]) delete extraServings[id]
+  }
+  return shopFor({ ...book, plan, extraServings }, [...new Set([...book.shopFor, ...added.map((p) => p.recipeId)])])
 }
 
 /** Takes everything off, also what was typed in. */
