@@ -121,7 +121,7 @@ export const words = {
   messageOffline: "You're offline. Try again when you're back.",
   messageFailed: "It didn't send. Try again in a moment.",
   /** Where email-me.gs is deployed, like https://script.google.com/macros/s/…/exec. The section stays hidden without it. */
-  contactLink: 'https://script.google.com/macros/s/AKfycbwyc1bc9sQX-qk-fQrAiJXCmvZkD5557oU-HGIQeLhWjGyMFFLv2WElvtZI0D0135cxUA/exec',
+  contactLink: 'https://script.google.com/macros/s/AKfycbyoh9F2kyjWprjjpVXOQ4LRhSCVv47xo9itXRyjrBE5KrM1BB_u8se81VVKaRd1XRhg/exec',
   signInTitle: 'Put down roots',
   accountTitle: 'Your roots',
   noAccounts: "Signing in isn't ready yet. Your recipes are saved on this device.",
