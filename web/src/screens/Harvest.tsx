@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { deleteMeal, earlierPhotos, findRecipe, isPhotoUsed, logMeal, mealsOn, planOn, saveRecipe, type Meal } from '../core/book'
 import { addDays, dateOf, longDay, monthGrid, today, weekName, weekOf } from '../core/days'
 import { summarize } from '../core/nutrition'
 import { newId, newRecipe } from '../core/recipe'
 import { CutOut, isCutOut, openPhoto, save as savedPicture } from '../CutOut'
 import { FoodSprig } from '../FoodSprig'
+import { learn } from '../learned'
 import { deletePhoto, savePhoto, usePhoto } from '../photos'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
@@ -22,6 +23,9 @@ export function Harvest() {
   const details = useRef<HTMLElement>(null)
 
   const meals = mealsOn(book, day), plan = planOn(book, day)
+  // Someone who has seen their own plan in here doesn't need to be told about it. The samples don't count.
+  const hasPlan = book.plan.some((p) => !p.recipeId.startsWith('sample-'))
+  useEffect(() => { if (hasPlan) learn('cilantro-saw-plan') }, [hasPlan])
   const monthDays = monthGrid(month.getFullYear(), month.getMonth())
   /** The same days stay in sight when the view changes. */
   function show(next: 'week' | 'month') {

@@ -6,13 +6,11 @@ import { clearGroceries, listPlanned, notListed } from '../core/groceries'
 import { fillWeek } from '../core/plan'
 import type { Recipe } from '../core/recipe'
 import { useDrag } from '../drag'
+import { hasLearned, learn } from '../learned'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
 import { AskServings, Back, Confirm, Eaters } from '../ui'
 import { words } from '../words'
-
-/** Set once someone has put a dish on the plan, so the hint about how to do it can go. */
-const learned = 'cilantro-planned'
 
 /** A recipe picked from the row, or a meal that's already on the plan. */
 interface Picked { recipeId: string; planId?: string }
@@ -36,10 +34,7 @@ export function Plan() {
   const [note, setNote] = useState('')
   /** Where a dish landed, only for screen readers. Everyone else can see it. */
   const [landed, setLanded] = useState('')
-  const [knowsHow, setKnowsHow] = useState(() => {
-    if (book.plan.length) return true
-    try { return localStorage.getItem(learned) !== null } catch { return false }
-  })
+  const [knowsHow, setKnowsHow] = useState(() => book.plan.length > 0 || hasLearned('cilantro-planned'))
   /** The meal that was just taken off, in case it slipped. */
   const [removed, setRemoved] = useState<PlannedMeal | null>(null)
 
@@ -73,7 +68,7 @@ export function Plan() {
     setNote('')
     setLanded(`${title(recipeId)}: ${longDay(day)}, ${slot}.`)
     setKnowsHow(true)
-    try { localStorage.setItem(learned, 'yes') } catch { /* The hint comes back next time. */ }
+    learn('cilantro-planned')
     setRemoved(null)
     setPicked(null)
     setSpot(null)
@@ -211,7 +206,7 @@ export function Plan() {
         <p role="status" className={!toList.length && isAnyListed ? '' : 'sr'}>{!toList.length && isAnyListed && <>{words.weekListed} <a className="inline" href="#/kitchen/groceries">See the list</a></>}</p>
         {!toList.length && bare.length > 0 && <p className="small">No ingredients to add yet for {bare.join(', ')}.</p>}
         <AskServings recipes={weekRecipes} />
-        {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your diary</a></p>}
+        {week.length > 0 && !hasLearned('cilantro-saw-plan') && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your diary</a></p>}
       </section>
 
       <section className="fill">
