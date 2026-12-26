@@ -109,6 +109,10 @@ section { display: flex; flex-direction: column; gap: 14px; }
 .dish .drawing { width: 100%; aspect-ratio: 1; padding: 8px 14px; margin-bottom: 4px; }
 .dish-title { font-size: 1.35rem; letter-spacing: -0.015em; }
 .number { position: absolute; left: 0; top: -4px; font: 1.5rem/1 var(--serif); }
+.seedling { width: 28px; height: 28px; fill: none; stroke: var(--leaf); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.seedling .leaves { fill: #5f9a3a; stroke-width: 1.4; }
+.key { display: flex; align-items: center; gap: 8px; }
+.key .seedling { width: 22px; height: 22px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .dish .drawing, .row .drawing, .trio .drawing { transition: rotate 0.25s; }
   .dish:hover .drawing, .row:hover .drawing { rotate: 8deg; }

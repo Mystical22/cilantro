@@ -22,6 +22,7 @@ export const words = {
   wantToTry: 'Want to try',
   mineEmpty: 'No recipes yet. Plant something you cook a lot.',
   wantToTryEmpty: 'Nothing planted yet. Add a dish you want to try.',
+  seedling: 'means you want to try it',
   noMatch: 'Nothing growing under that.',
   fromInstagram: 'Picked from Instagram',
   fromRestaurants: 'Transplanted from restaurants',
