@@ -30,6 +30,8 @@ export function Plan() {
   const [shuffle, setShuffle] = useState(0)
   const [filled, setFilled] = useState<string[]>([])
   const [note, setNote] = useState('')
+  /** Where a dish landed, only for screen readers. Everyone else can see it. */
+  const [landed, setLanded] = useState('')
   /** The meal that was just taken off, in case it slipped. */
   const [removed, setRemoved] = useState<{ day: string; slot: Slot; recipeId: string } | null>(null)
 
@@ -44,7 +46,8 @@ export function Plan() {
 
   function put({ recipeId, planId }: Picked, day: string, slot: Slot) {
     change((b) => (planId ? movePlanned(b, planId, day, slot) : addToPlan(b, [{ day, slot, recipeId }])))
-    setNote(`${title(recipeId)}: ${longDay(day)}, ${slot}.`)
+    setNote('')
+    setLanded(`${title(recipeId)}: ${longDay(day)}, ${slot}.`)
     setRemoved(null)
     setPicked(null)
     setSpot(null)
@@ -170,7 +173,8 @@ export function Plan() {
             </div>
           ))}
         </div>
-        <p role="status" className="small">{note}</p>
+        <p role="status" className="sr">{landed}</p>
+        {note && <p role="alert" className="small">{note}</p>}
         <Eaters />
         <AskServings recipes={weekRecipes} />
         {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your diary</a> or <a className="inline" href="#/kitchen/groceries">shop for it</a>. Your grocery list keeps up by itself.</p>}
