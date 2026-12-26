@@ -21,6 +21,7 @@ export const words = {
   kitchen: 'Plan',
   harvest: 'Diary',
   profile: 'Profile',
+  bunch: (name: string) => (name ? `${name}'s bunch` : 'Your bunch'),
 
   mine: 'My recipes',
   wantToTry: 'Want to try',

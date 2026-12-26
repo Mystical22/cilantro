@@ -10,13 +10,15 @@ export const hasAccounts = firebaseConfig !== null
 interface Account {
   /** `loading` is only while Firebase starts. */
   status: 'loading' | 'out' | 'in'
+  /** What they go by, from their Google account. */
+  name: string
   email: string
   sync: 'saving' | 'saved' | 'waiting' | 'failed'
   problem: string
 }
 
 const signedInKey = 'cilantro-account', metKey = 'cilantro-synced'
-let account: Account = { status: 'out', email: '', sync: 'saved', problem: '' }
+let account: Account = { status: 'out', name: '', email: '', sync: 'saved', problem: '' }
 let uid = ''
 const listeners = new Set<() => void>()
 function tell(next: Partial<Account>) {
@@ -57,17 +59,17 @@ export function prepare() {
   return cloud
 }
 
-function enter(user: { uid: string; email: string | null }) {
+function enter(user: { uid: string; email: string | null; displayName: string | null }) {
   uid = user.uid
   localStorage.setItem(signedInKey, 'yes')
-  tell({ status: 'in', email: user.email ?? '', problem: '' })
+  tell({ status: 'in', name: user.displayName?.trim().split(/\s+/)[0] ?? '', email: user.email ?? '', problem: '' })
   sync()
 }
 
 function forget() {
   uid = ''
   localStorage.removeItem(signedInKey)
-  tell({ status: 'out', email: '', sync: 'saved', problem: '' })
+  tell({ status: 'out', name: '', email: '', sync: 'saved', problem: '' })
 }
 
 let isSigningIn = false

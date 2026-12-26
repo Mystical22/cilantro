@@ -55,10 +55,11 @@ function DeleteAccount() {
 /** Who's cooking: a few numbers, the account and backups. */
 export function Profile() {
   const { book } = useStore()
+  const { name } = useAccount()
   const own = book.recipes.filter((r) => !isSample(r))
   return (
     <>
-      <header className="me"><Drawing name="portrait" /><h1>{words.profile}</h1></header>
+      <header className="me"><Drawing name="portrait" /><h1>{words.bunch(name)}</h1></header>
       <dl className="counts">
         {([['Recipes', own.filter((r) => r.shelf === 'mine').length], ['Want to try', own.filter((r) => r.shelf === 'wantToTry').length], ['Meals logged', book.meals.filter((m) => !m.recipeId?.startsWith('sample-')).length]] as const).map(([name, count]) => (
           <div key={name}><dt>{name}</dt><dd>{count}</dd></div>
@@ -89,7 +90,7 @@ export function Privacy() {
         <p>Your recipes, plans, groceries, diary and photos are saved in this browser, on this device. They aren't sent anywhere.</p>
         <h2>With an account</h2>
         <p>Your recipes, plans, groceries and diary are also saved with Firebase, a Google service, so they can show up on your other devices. Meal photos stay on the device you added them on.</p>
-        <p>Signing in shares your name, email address and profile picture from Google with Firebase. They're only used to sign you in. Cilantro never sees your Google password.</p>
+        <p>Signing in shares your name, email address and profile picture from Google with Firebase. They're only used to sign you in and to put your first name on your profile. Cilantro never sees your Google password.</p>
         <p>Other people using Cilantro can't see your book. The person who runs Cilantro could look inside the database, so don't keep secrets in your recipes.</p>
         <h2>Deleting it</h2>
         <p>Your profile has a Delete account button. It deletes your account and the book in it right away. Recipes on your devices stay until you delete them there.</p>
