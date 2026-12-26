@@ -271,7 +271,6 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
 .eaters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .eaters small { font-size: 0.875rem; line-height: 1.35; color: var(--soft); }
-.eaters small:not(:empty) { margin-left: 8px; }
 .eaters .quiet { width: 44px; justify-content: center; font-size: 1.4rem; text-decoration: none; }
 .ask { flex-direction: row; flex-wrap: wrap; align-items: end; gap: 14px; }
 .ask label { flex: 1 1 260px; max-width: 440px; }
