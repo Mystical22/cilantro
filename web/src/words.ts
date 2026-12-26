@@ -91,6 +91,7 @@ export const words = {
   pickDay: 'Pick a day',
   onList: 'On your grocery list',
   listWeek: 'Add this week to groceries',
+  keepTitle: 'Keep the groceries already on your list?',
   listRest: 'Add the new dishes to groceries',
   weekListed: 'This week is on your grocery list.',
   haveAll: 'You have it all',

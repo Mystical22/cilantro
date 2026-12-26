@@ -2,13 +2,13 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { addToPlan, findRecipe, movePlanned, planFor, removeFromPlan, slots, type PlannedMeal, type Slot } from '../core/book'
 import { addDays, dateOf, longDay, today } from '../core/days'
-import { listPlanned, notListed } from '../core/groceries'
+import { clearGroceries, listPlanned, notListed } from '../core/groceries'
 import { fillWeek } from '../core/plan'
 import type { Recipe } from '../core/recipe'
 import { useDrag } from '../drag'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
-import { AskServings, Back, Eaters } from '../ui'
+import { AskServings, Back, Confirm, Eaters } from '../ui'
 import { words } from '../words'
 
 /** Set once someone has put a dish on the plan, so the hint about how to do it can go. */
@@ -55,6 +55,12 @@ export function Plan() {
 
   const bare = weekRecipes.filter((r) => !r.ingredients.length && ahead.some((p) => p.recipeId === r.id)).map((r) => r.title)
 
+  /** Whether to ask what happens to the groceries that are already on the list. */
+  const [isAsking, setIsAsking] = useState(false)
+  function addWeek(isFresh: boolean) {
+    change((b) => listPlanned(isFresh ? clearGroceries(b) : b, toList))
+    setIsAsking(false)
+  }
   function undoRemove(meal: PlannedMeal) {
     change((b) => {
       const back = addToPlan(b, [meal])
@@ -197,7 +203,7 @@ export function Plan() {
         {note && <p role="alert" className="small">{note}</p>}
         <Eaters recipes={weekRecipes} />
         {toList.length > 0 && (
-          <button className="cut to-list" onClick={() => change((b) => listPlanned(b, toList))}>
+          <button className="cut to-list" onClick={() => (book.groceries.length && !isAnyListed ? setIsAsking(true) : addWeek(false))}>
             <svg viewBox="0 0 28 28" aria-hidden><path d="M4 12h20l-2.4 11.5H6.4zM9 12l4-7.5M19 12l-4-7.5M14 14.6v6.4M10.8 17.8h6.4" /></svg>
             {isAnyListed ? words.listRest : words.listWeek}
           </button>
@@ -223,6 +229,10 @@ export function Plan() {
         </div>
       </section>
 
+      {isAsking && (
+        <Confirm title={words.keepTitle} detail={`${book.groceries.length === 1 ? 'There is 1 thing' : `There are ${book.groceries.length} things`} on it already${book.groceries.some((g) => g.isOwn) ? ', counting what you typed in' : ''}.`}
+          keep={{ action: 'Keep', onYes: () => addWeek(false) }} action="Clear" onYes={() => addWeek(true)} onClose={() => setIsAsking(false)} />
+      )}
       {dragged && <div className={`ghost ${isLeaving ? 'leaving' : ''}`} ref={ghost} aria-hidden><DishPicture title={title(dragged.recipeId)} recipeId={dragged.recipeId} /></div>}
     </div>
   )

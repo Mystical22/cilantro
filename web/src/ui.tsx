@@ -31,8 +31,9 @@ export function Sheet({ title, dismiss = 'Cancel', onClose, children }: {
   )
 }
 
-export function Confirm({ title, detail, action, onYes, onClose }: {
-  title: string; detail: string; action: string; onYes: () => void; onClose: () => void
+/** `keep` is a gentler choice next to the action, for when there's more than yes or no. */
+export function Confirm({ title, detail, action, onYes, onClose, keep }: {
+  title: string; detail: string; action: string; onYes: () => void; onClose: () => void; keep?: { action: string; onYes: () => void }
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { dialog.current?.showModal(); dialog.current?.focus() }, [])
@@ -41,9 +42,10 @@ export function Confirm({ title, detail, action, onYes, onClose }: {
       <h2>{title}</h2>
       <p>{detail}</p>
       <div className="pair">
-        <button className="quiet" onClick={onClose}>Cancel</button>
+        {keep ? <button className="cut" onClick={keep.onYes}>{keep.action}</button> : <button className="quiet" onClick={onClose}>Cancel</button>}
         <button className="cut danger" onClick={onYes}>{action}</button>
       </div>
+      {keep && <button className="quiet" onClick={onClose}>Cancel</button>}
     </dialog>
   )
 }

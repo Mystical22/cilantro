@@ -179,7 +179,7 @@ select {
 .confirm { margin: auto; width: min(400px, calc(100% - 40px)); border: 0; padding: 28px 26px 22px; background: var(--white); color: var(--ink); }
 .confirm[open] { display: grid; gap: 14px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.pair .quiet { justify-content: center; }
+.pair .quiet, .confirm > .quiet { justify-content: center; }
 dialog:focus { outline: none; }
 ::backdrop { background: rgb(43 42 34 / 0.45); }
 
