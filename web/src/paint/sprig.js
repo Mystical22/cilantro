@@ -10,3 +10,6 @@ export function sprig() {
     + leaves.map(([x, y, s, turn, a, b], i) => `<g class="leaf" style="transform-origin:${x}px ${y}px;animation-delay:${220 + i * 110}ms">${G(frond(0, 0, s, turn, a, b), `translate(${x} ${y})`)}</g>`).join('')
     + '</svg>'
 }
+
+/** One loose leaf, for the little celebrations. */
+export const leaf = (turn = 0) => `<svg viewBox="0 0 60 60" aria-hidden="true">${G(frond(0, 0, 40, turn, '#4d8f3d', '#2a6030'), 'translate(30 46)')}</svg>`

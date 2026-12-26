@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { deleteRecipe, latestPhoto, markCooked, nextPlanned, place, rankOf, saveRecipe, undoCooked } from '../core/book'
 import { answer, opponent, startRanking } from '../core/ranker'
 import { missing } from '../core/pantry'
 import { scaleIngredient, sized, sizes } from '../core/scale'
 import { facts, needsRecipe, shareText } from '../core/recipe'
+import { leaf } from '../paint/sprig.js'
 import { usePhoto } from '../photos'
 import { DishPicture, IngredientDrawing } from '../pictures'
 import { drawCard, sendFile, sendText } from '../card'
@@ -14,6 +15,9 @@ import { summary, words } from '../words'
 import { RecipeForm, TidyForm } from './Forms'
 import { plannedFor, ScheduleButton } from './Schedule'
 
+/** Where each leaf flies when something's been cooked: across, up, how far it turns, and when it leaves. */
+const flights = [[-118, -58, -150, 60], [-78, -92, -90, 0], [-34, -74, 70, 90], [8, -108, -40, 30], [46, -70, 110, 110], [84, -96, 60, 10], [122, -54, 170, 70]]
+
 export function RecipePage({ id }: { id: string }) {
   const { book } = useStore()
   const recipe = useRecipe(id)
@@ -21,6 +25,9 @@ export function RecipePage({ id }: { id: string }) {
   const [note, setNote] = useState('')
   /** How things were before it was marked as cooked. */
   const [before, setBefore] = useState<Parameters<typeof undoCooked>[2]>()
+  const [hasUndone, setHasUndone] = useState(false)
+  const soon = useRef(0)
+  useEffect(() => () => clearTimeout(soon.current), [])
   const task = useTask()
   const photo = usePhoto(latestPhoto(book, id))
   const close = () => setOpen('')
@@ -81,18 +88,31 @@ export function RecipePage({ id }: { id: string }) {
       {recipe.notes && <section className="side"><h2>Notes</h2><p className="notes">{recipe.notes}</p></section>}
 
       <div className="end">
-        {before ? (
-          <div className="cut cooked">
-            <span role="status">{words.cookedToday}</span>
-            <button onClick={() => { change((b) => undoCooked(b, id, before)); setBefore(undefined) }}>Undo</button>
-          </div>
-        ) : (
-          <button className="cut" onClick={() => {
-            setBefore({ shelf: recipe.shelf, wasRanked: rank !== null })
-            change((b) => markCooked(b, id))
-            if (!rank) startSniffTest()
-          }}>{words.cooked}</button>
-        )}
+        <div className="batch">
+          {before ? <>
+            <div className="leaves" aria-hidden>
+              {flights.map(([x, y, turn, wait], i) => (
+                <span key={i} style={{ '--x': `${x}px`, '--y': `${y}px`, '--turn': `${turn}deg`, animationDelay: `${wait}ms` } as CSSProperties} dangerouslySetInnerHTML={{ __html: leaf(i * 50 - 150) }} />
+              ))}
+            </div>
+            <div className="cut cooked">
+              <span role="status">{words.cookedToday}</span>
+              <button onClick={() => {
+                clearTimeout(soon.current)
+                change((b) => undoCooked(b, id, before))
+                setBefore(undefined)
+                setHasUndone(true)
+              }}>Undo</button>
+            </div>
+          </> : (
+            <button className={`cut ${hasUndone ? 'undone' : ''}`} onClick={() => {
+              setBefore({ shelf: recipe.shelf, wasRanked: rank !== null })
+              change((b) => markCooked(b, id))
+              // The leaves get a moment before the question comes up.
+              if (!rank) soon.current = window.setTimeout(startSniffTest, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1000)
+            }}>{words.cooked}</button>
+          )}
+        </div>
         {recipe.cookedOn.length > 0 && (!rank || others.length > 0) && (
           <button className="quiet" onClick={startSniffTest}>{rank ? words.rankAgain : words.rank}</button>
         )}
