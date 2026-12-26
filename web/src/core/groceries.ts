@@ -40,14 +40,19 @@ const toBuy = (book: Book, recipe: Recipe) => Array<Recipe>(batchesListed(book, 
 const keepTicks = (list: GroceryItem[], before: GroceryItem[]) =>
   list.map((g) => ({ ...g, isInCart: before.some((old) => old.isInCart && !old.isOwn && old.name === g.name && old.amount === g.amount) }))
 
+const keyOf = (item: GroceryItem) => `${item.name}|${item.amount}`
+
 /** Starts the list over, for exactly these recipes. */
 export function shopFor(old: Book, ids: string[]): Book {
   const recipes = ids.map((id) => findRecipe(old, id)).filter((r) => r !== undefined)
   const extraServings = Object.fromEntries(Object.entries(old.extraServings).filter(([id]) => ids.includes(id)))
   const plan = old.plan.map((p) => (p.isListed && !ids.includes(p.recipeId) ? { ...p, isListed: false } : p))
   const book = { ...old, plan, shopFor: recipes.map((r) => r.id), extraServings }
-  const list = shoppingList(recipes.flatMap((r) => toBuy(book, r)), book.pantry)
-  return { ...book, groceries: [...keepTicks(list, book.groceries), ...book.groceries.filter((g) => g.isOwn)] }
+  const needed = shoppingList(recipes.flatMap((r) => toBuy(book, r)), book.pantry)
+  // Something deleted stays off, unless a different amount is needed now.
+  const leftOut = book.leftOut.filter((key) => needed.some((g) => keyOf(g) === key))
+  const list = needed.filter((g) => !leftOut.includes(keyOf(g)))
+  return { ...book, leftOut, groceries: [...keepTicks(list, book.groceries), ...book.groceries.filter((g) => g.isOwn)] }
 }
 
 /** Puts a dish on the list or takes it off again. */
@@ -84,11 +89,11 @@ export function listPlanned(book: Book, meals: PlannedMeal[]): Book {
 }
 
 /** Takes everything off, also what was typed in. */
-export const clearGroceries = (book: Book): Book => ({ ...shopFor(book, []), groceries: [] })
+export const clearGroceries = (book: Book): Book => ({ ...shopFor(book, []), groceries: [], leftOut: [] })
 
 /** Puts back a list that was cleared, as it was in `old`. */
 export const restoreGroceries = (book: Book, old: Book): Book => readBook({
-  ...book, groceries: old.groceries, shopFor: old.shopFor, extraServings: old.extraServings,
+  ...book, groceries: old.groceries, shopFor: old.shopFor, extraServings: old.extraServings, leftOut: old.leftOut,
   plan: book.plan.map((p) => (old.plan.some((o) => o.id === p.id && o.isListed) ? { ...p, isListed: true } : p)),
 })
 
@@ -117,8 +122,19 @@ export function addOwn(book: Book, text: string): Book {
   return { ...book, groceries: [...book.groceries, ...added] }
 }
 
-export const removeItem = (book: Book, item: GroceryItem): Book => ({ ...book, groceries: book.groceries.filter((g) => g !== item) })
+const isSame = (a: GroceryItem, b: GroceryItem) => keyOf(a) === keyOf(b) && a.isOwn === b.isOwn
 
+/** Takes one thing off the list. The dish it was for stays. */
+export const removeItem = (book: Book, item: GroceryItem): Book => ({
+  ...book, groceries: book.groceries.filter((g) => !isSame(g, item)),
+  leftOut: item.isOwn ? book.leftOut : [...new Set([...book.leftOut, keyOf(item)])],
+})
+
+/** Puts it back where it was. */
+export function putBack(book: Book, item: GroceryItem, index: number): Book {
+  if (book.groceries.some((g) => isSame(g, item))) return book
+  return { ...book, groceries: book.groceries.toSpliced(index, 0, item), leftOut: book.leftOut.filter((key) => item.isOwn || key !== keyOf(item)) }
+}
 
 /** Adds one more recipe to the list and leaves the rest alone. */
 export function addToGroceries(book: Book, id: string): Book {

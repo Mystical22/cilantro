@@ -94,16 +94,16 @@ export function mergeBooks(base: Book | null, mine: Book, theirs: Book): Book {
 
   // Things typed in by hand are kept from both, whatever happens to the rest of the list.
   const own = mergeOwn(b, mine, theirs), withOwn = (list: GroceryItem[]) => [...list.filter((g) => !g.isOwn), ...own]
-  const list = (book: Book) => [book.shopFor, book.extraServings, book.groceries.filter((g) => !g.isOwn)]
+  const list = (book: Book) => [book.shopFor, book.extraServings, book.leftOut, book.groceries.filter((g) => !g.isOwn)]
   const isEmpty = (book: Book) => !book.groceries.some((g) => !g.isOwn)
-  if (base ? same(list(mine), list(b)) : isEmpty(mine)) return readBook({ ...merged, shopFor: theirs.shopFor, extraServings: theirs.extraServings, groceries: withOwn(theirs.groceries) })
-  if (base ? same(list(theirs), list(b)) : isEmpty(theirs)) return readBook({ ...merged, shopFor: mine.shopFor, extraServings: mine.extraServings, groceries: withOwn(mine.groceries) })
+  if (base ? same(list(mine), list(b)) : isEmpty(mine)) return readBook({ ...merged, shopFor: theirs.shopFor, extraServings: theirs.extraServings, leftOut: theirs.leftOut, groceries: withOwn(theirs.groceries) })
+  if (base ? same(list(theirs), list(b)) : isEmpty(theirs)) return readBook({ ...merged, shopFor: mine.shopFor, extraServings: mine.extraServings, leftOut: mine.leftOut, groceries: withOwn(mine.groceries) })
   // The list changed on both, so it's made again. What's in either basket stays there.
   const ticked = [...withOwn([...mine.groceries, ...theirs.groceries].filter((g) => g.isInCart))]
   const extraServings = Object.fromEntries([...new Set([...mine.shopFor, ...theirs.shopFor])].map((id) => {
     const m = mine.extraServings[id], t = theirs.extraServings[id]
     return [id, m === b.extraServings[id] ? t : m]
   }))
-  const known = readBook({ ...merged, shopFor: mergeSet(b.shopFor, mine.shopFor, theirs.shopFor), extraServings, groceries: ticked })
+  const known = readBook({ ...merged, shopFor: mergeSet(b.shopFor, mine.shopFor, theirs.shopFor), extraServings, leftOut: mergeSet(b.leftOut, mine.leftOut, theirs.leftOut), groceries: ticked })
   return shopFor(known, known.shopFor)
 }

@@ -39,6 +39,8 @@ export interface Book {
   shopFor: string[]
   /** Servings added to the list by hand, on top of what's planned. Below zero if some were taken off. */
   extraServings: Record<string, number>
+  /** What was deleted from the list, by name and amount, so it stays off when the list is made again. */
+  leftOut: string[]
   /** What's at home, in the user's own words. */
   pantry: string
   /** How many people a planned meal feeds. */
@@ -46,7 +48,7 @@ export interface Book {
 }
 
 export const emptyBook = (): Book => ({
-  recipes: [], ranking: [], meals: [], plan: [], groceries: [], shopFor: [], extraServings: {}, pantry: '', eaters: 1,
+  recipes: [], ranking: [], meals: [], plan: [], groceries: [], shopFor: [], extraServings: {}, leftOut: [], pantry: '', eaters: 1,
 })
 
 export const findRecipe = (book: Book, id: string | null) => book.recipes.find((r) => r.id === id)
@@ -210,6 +212,7 @@ export function readBook(data: any): Book {
     })),
     shopFor: listed,
     extraServings: Object.fromEntries(listed.filter((id) => Number.isInteger(data.extraServings?.[id]) && data.extraServings[id] !== 0).map((id) => [id, data.extraServings[id]])),
+    leftOut: strings(data.leftOut),
     pantry: text(data.pantry),
     eaters: Number.isInteger(data.eaters) && data.eaters > 0 ? data.eaters : 1,
   }

@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { timesPlanned, type Book } from '../core/book'
-import { addOwn, batchesListed, clearGroceries, ownItems, removeItem, restoreGroceries, servingsListed, setServings, toggleDish } from '../core/groceries'
+import { addOwn, batchesListed, clearGroceries, ownItems, putBack, removeItem, restoreGroceries, servingsListed, setServings, toggleDish } from '../core/groceries'
 import { missing, pantryNames } from '../core/pantry'
 import { vibes, type Recipe } from '../core/recipe'
-import { aisles, dishesWith, goesWell } from '../core/shopping'
+import { aisles, dishesWith, goesWell, type GroceryItem } from '../core/shopping'
 import { drawingOf } from '../core/pictures'
 import { DishPicture, Drawing, IngredientDrawing } from '../pictures'
 import { Pile } from '../Pile'
@@ -103,17 +103,26 @@ export function Groceries() {
   function clear() {
     setNote('')
     setCleared(book)
+    setRemoved(null)
     change(clearGroceries)
   }
   const undoClear = () => { if (cleared) change((b) => restoreGroceries(b, cleared)); setCleared(null) }
+  /** The last thing deleted, and where it was, in case that was a slip too. */
+  const [removed, setRemoved] = useState<{ item: GroceryItem; index: number } | null>(null)
+  function remove(item: GroceryItem, index: number) {
+    setRemoved({ item, index })
+    change((b) => removeItem(b, item))
+  }
+  const undoRemove = () => { if (removed) change((b) => putBack(b, removed.item, removed.index)); setRemoved(null) }
   const send = () => task.run(async () => {
     setNote('')
     const left = book.groceries.filter((g) => !g.isInCart).map((g) => `${g.name} ${g.amount}`.trim()).join('\n')
     if ((await sendText(left)) === 'copied') setNote('Copied, ready to paste.')
   })
-  const tick = (index: number) => change((b) => ({
-    ...b, groceries: b.groceries.map((g, i) => (i === index ? { ...g, isInCart: !g.isInCart } : g)),
-  }))
+  function tick(index: number) {
+    setRemoved(null)
+    change((b) => ({ ...b, groceries: b.groceries.map((g, i) => (i === index ? { ...g, isInCart: !g.isInCart } : g)) }))
+  }
 
   return (
     <>
@@ -126,7 +135,7 @@ export function Groceries() {
       {match && (
         <p>{match.recipe.title} {match.extra.length ? `only needs ${match.extra.join(' and ')} on top` : 'needs nothing extra'}. <button className="inline" onClick={() => toggle(match.recipe.id)}>Add it too</button></p>
       )}
-      {picked.length > 0 && !book.groceries.some((g) => !g.isOwn) && <p>{words.haveAll}.</p>}
+      {picked.length > 0 && !book.groceries.some((g) => !g.isOwn) && !book.leftOut.length && <p>{words.haveAll}.</p>}
       <div className={`shop ${book.groceries.length ? '' : 'is-empty'}`}>
           <div className="basket">
             <div className="basket-top">
@@ -156,7 +165,7 @@ export function Groceries() {
             <Pile basket names={book.groceries.filter((g) => g.isInCart).map((g) => drawingOf(g.name))} />
             {book.groceries.length > 0 && <p className="small">{inCart} of {book.groceries.length} in the basket</p>}
           </div>
-          {book.groceries.length > 0 && <section className="list">
+          {(book.groceries.length > 0 || removed) && <section className="list">
             {aisles.filter((aisle) => book.groceries.some((g) => g.aisle === aisle)).map((aisle) => (
               <div key={aisle}>
                 <div className="aisle">
@@ -168,18 +177,57 @@ export function Groceries() {
                   )}
                 </div>
                 {book.groceries.map((g, i) => g.aisle === aisle && (
-                  <div key={i} className="item"><label className="tick">
+                  <Item key={`${g.name}|${g.amount}|${g.isOwn}`} name={g.name} onRemove={() => remove(g, i)}><label className="tick">
                     <input type="checkbox" checked={g.isInCart} onChange={() => tick(i)} />
                     <IngredientDrawing of={g.name} />
                     <span>{g.name}{isExplained && !g.isOwn && <> <small>{dishesWith(g.name, picked).join(', ')}</small></>}</span><span className="small">{g.amount}</span>
                   </label>
-                  {g.isOwn && <button className="quiet" aria-label={`Remove ${g.name}`} onClick={() => change((b) => removeItem(b, g))}>×</button>}</div>
+                  </Item>
                 ))}
               </div>
             ))}
+            {removed && <p role="status" className="removed">Deleted {removed.item.name}. <button className="inline" onClick={undoRemove}>Undo</button></p>}
           </section>}
       </div>
     </>
+  )
+}
+
+/** One thing to buy. It can be swiped away to the left on a phone, and has a button everywhere else. */
+function Item({ name, onRemove, children }: { name: string; onRemove: () => void; children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null), from = useRef<{ x: number; y: number } | null>(null), by = useRef(0)
+  function slide(x: number, isDragged = false) {
+    by.current = x
+    row.current!.classList.toggle('is-dragged', isDragged)
+    row.current!.style.setProperty('--slide', `${x}px`)
+  }
+  function move(e: PointerEvent) {
+    if (!from.current) return
+    const x = e.clientX - from.current.x, y = e.clientY - from.current.y
+    if (!by.current) {
+      // Not clearly sideways yet. Up and down is for scrolling.
+      if (x > -10 || Math.abs(x) < Math.abs(y) * 1.5) return
+      row.current!.setPointerCapture(e.pointerId)
+    }
+    slide(Math.min(x, -1), true)
+  }
+  function end(isDone: boolean) {
+    if (!from.current) return
+    from.current = null
+    if (!by.current) return
+    const width = row.current!.offsetWidth
+    if (!isDone || -by.current < Math.min(120, width * 0.35)) return slide(0)
+    slide(-width)
+    setTimeout(onRemove, 180)
+  }
+  return (
+    <div ref={row} className="item"
+      onPointerDown={(e) => { if (e.pointerType === 'touch' && e.isPrimary) { from.current = { x: e.clientX, y: e.clientY }; by.current = 0 } }}
+      onPointerMove={move} onPointerUp={() => end(true)} onPointerCancel={() => end(false)}>
+      {children}
+      <button className="quiet delete" title="Delete" aria-label={`Delete ${name}`} onClick={onRemove}>×</button>
+      <span className="behind" aria-hidden>Delete</span>
+    </div>
   )
 }
 
