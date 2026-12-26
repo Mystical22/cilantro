@@ -53,13 +53,13 @@ Every new recipe gets its own picture. `web/src/paint/dish.ts` works out what ki
 
 ## Meal photos
 
-Log a meal in Meal Harvest with a new photo, an earlier one, or none. New photos get cut out in the browser (`web/src/core/cutout.ts`), so they never leave the device. Busy backgrounds can confuse it, so there's also an oval and the whole photo. Pictures that are already cut out, like a subject lifted in the iPhone Photos app, are kept as they are.
+Log a meal in the Diary with a new photo, an earlier one, or none. New photos get cut out in the browser (`web/src/core/cutout.ts`), so they never leave the device. Busy backgrounds can confuse it, so there's also an oval and the whole photo. Pictures that are already cut out, like a subject lifted in the iPhone Photos app, are kept as they are.
 
 ## Voice
 
 Text should nod to cilantro whenever it can. It lives in `web/src/words.ts` (app: `Cilantro/Words.swift`).
 
-- the tabs are Recipe Garden, Chop & Shop and Meal Harvest: a pun, but you can tell what's inside
+- the tabs are plain: Recipes, Plan and Diary
 - the main lists have plain names, "My recipes" and "Want to try", so new people get them. Ranking is "the sniff test"
 - any rating scale runs from "tastes like soap" to "beautifully fragrant"
 - the meaning has to be clear without getting the joke
@@ -86,7 +86,7 @@ Instagram doesn't let apps read saved reels. On the website, paste the link and 
 ## Next
 
 - [ ] put the website online
-- [ ] guess what's at home from a photo of the fridge or a grocery haul. Shown as "coming soon" in Chop & Shop. Most likely an online AI, which needs a small server to hide the key, a spending limit, and a note to people that the photo leaves their device
+- [ ] guess what's at home from a photo of the fridge or a grocery haul. Shown as "coming soon" in Plan. Most likely an online AI, which needs a small server to hide the key, a spending limit, and a note to people that the photo leaves their device
 - [x] match it to the screenshots
 - [ ] write up videos where the recipe is only spoken. Needs the same online AI as the fridge photos
 - [ ] sync between phone and computer

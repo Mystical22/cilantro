@@ -102,7 +102,6 @@ const icons = {
   share: ['M8.5 12H6v12h16V12h-2.5', 'M14 17V4M9.5 8.5L14 4l4.5 4.5'],
   edit: ['M5 23l1.3-5.3L18.5 5.5l4 4L10.3 21.7z', 'M15.8 8.2l4 4'],
   remove: ['M7 9h14l-1.2 15H8.2z', 'M4.5 9h19M10.5 9V5h7v4M12 13v7M16 13v7'],
-  paint: ['M12.5 15.5c-3.5-.5-5.5 1.5-5.5 4 0 1.5-1 2.5-2.5 3 4 1.5 10.5.5 10.5-4 0-1.5-1-2.7-2.5-3z', 'M12.5 15.5L21 5.5c1-1.200 3.200.5 2.200 1.900L15 18'],
 }
 
 /** Puts what a recipe needs on the grocery list, without leaving the page. */

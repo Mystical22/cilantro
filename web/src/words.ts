@@ -18,9 +18,9 @@ export const words = {
   credit: 'inspired by @jn3yni and pinterest',
   aboutAgain: 'What can Cilantro do?',
 
-  garden: 'Recipe Garden',
-  kitchen: 'Chop & Shop',
-  harvest: 'Meal Harvest',
+  garden: 'Recipes',
+  kitchen: 'Plan',
+  harvest: 'Diary',
 
   mine: 'My recipes',
   wantToTry: 'Want to try',

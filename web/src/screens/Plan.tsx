@@ -132,7 +132,7 @@ export function Plan() {
         <Eaters />
         <AskServings recipes={weekRecipes} />
         {shared.length > 0 && <p>Used more than once, so prep it together: {listed(shared)}.</p>}
-        {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your {words.harvest}</a> or <a className="inline" href="#/kitchen/groceries">shop for it</a>. Your grocery list keeps up by itself.</p>}
+        {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your diary</a> or <a className="inline" href="#/kitchen/groceries">shop for it</a>. Your grocery list keeps up by itself.</p>}
       </section>
 
       <section className="fill">

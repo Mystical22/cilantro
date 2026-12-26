@@ -36,25 +36,27 @@ export function RecipePage({ id }: { id: string }) {
     <article className="recipe">
       <div className="page-top">
         <Back to={recipe.shelf === 'mine' ? '/' : '/seedlings'}>{words[recipe.shelf]}</Back>
-        <IconButton name="Share" icon="share" onClick={() => setOpen('share')} />
-        <IconButton name="Edit" icon="edit" onClick={() => setOpen('edit')} />
-        <IconButton name="Delete" icon="remove" onClick={() => setOpen('delete')} />
+        <div className="icons">
+          <ScheduleButton recipe={recipe} />
+          <BasketButton recipe={recipe} />
+          <IconButton name="Share" icon="share" onClick={() => setOpen('share')} />
+          <IconButton name="Edit" icon="edit" onClick={() => setOpen('edit')} />
+          <IconButton name="Delete" icon="remove" onClick={() => setOpen('delete')} />
+        </div>
       </div>
       <header>
-        <div className="hero-dish">
-          <DishPicture title={recipe.title} recipeId={id} alt={recipe.title} />
-          {!latestPhoto(book, id) && !isSample(recipe) && (
-            <IconButton name={words.repaint} icon="paint" onClick={() => change((b) => saveRecipe(b, { ...recipe, look: recipe.look + 1 }))} />
+        {latestPhoto(book, id) || isSample(recipe)
+          ? <div className="hero-dish"><DishPicture title={recipe.title} recipeId={id} alt={recipe.title} /></div>
+          : (
+            <button className="hero-dish" title={words.repaint} aria-label={`${recipe.title}: ${words.repaint}`} onClick={() => change((b) => saveRecipe(b, { ...recipe, look: recipe.look + 1 }))}>
+              <DishPicture title={recipe.title} recipeId={id} />
+            </button>
           )}
-        </div>
         <h1>{recipe.title}</h1>
-        <div className="about">
-          <div className="small">
-            <p>{summary(rank, recipe.cookedOn.length, recipe.shelf === 'wantToTry')}</p>
-            {(recipe.restaurant || facts(recipe)) && <p>{[recipe.restaurant && `from ${recipe.restaurant}`, facts(recipe)].filter(Boolean).join(', ')}</p>}
-            {next && <p>{plannedFor(next.day)}</p>}
-          </div>
-          <ScheduleButton recipe={recipe} />
+        <div className="small">
+          <p>{summary(rank, recipe.cookedOn.length, recipe.shelf === 'wantToTry')}</p>
+          {(recipe.restaurant || facts(recipe)) && <p>{[recipe.restaurant && `from ${recipe.restaurant}`, facts(recipe)].filter(Boolean).join(', ')}</p>}
+          {next && <p>{plannedFor(next.day)}</p>}
         </div>
         {recipe.link && <a className="quiet" href={recipe.link} target="_blank" rel="noreferrer">{recipe.source === 'instagram' ? 'Watch the reel' : 'Open the link'}</a>}
       </header>
@@ -67,7 +69,7 @@ export function RecipePage({ id }: { id: string }) {
               <div className="switch sizes" role="group" aria-label="How much to make">
                 {sizes.map((size) => <button key={size} aria-label={words.sizes[size][1]} title={words.sizes[size][1]} aria-pressed={recipe.size === size} onClick={() => change((b) => saveRecipe(b, { ...recipe, size }))}>{words.sizes[size][0]}</button>)}
               </div>
-              {hasAll ? <span className="small">{words.haveAll}</span> : <BasketButton recipe={recipe} />}
+              {hasAll && <span className="small">{words.haveAll}</span>}
             </div>
             {recipe.size !== 1 && <p className="small">{words.resized}</p>}
             <ul>{recipe.ingredients.map((x, i) => <li key={i}><IngredientDrawing of={x} />{scaleIngredient(x, recipe.size)}</li>)}</ul>
