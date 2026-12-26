@@ -6,6 +6,7 @@ import { Back, Confirm, useTask } from '../ui'
 import { words } from '../words'
 import { Drawing } from '../pictures'
 import { Backup } from './Backup'
+import { Message } from './Message'
 import { SignIn } from './SignIn'
 
 function Account() {
@@ -56,6 +57,7 @@ function DeleteAccount() {
 export function Profile() {
   const { book } = useStore()
   const { name } = useAccount()
+  const [isWriting, setIsWriting] = useState(false)
   const own = book.recipes.filter((r) => !isSample(r))
   return (
     <>
@@ -74,7 +76,7 @@ export function Profile() {
           <section>
             <h2>{words.contactTitle}</h2>
             <p>{words.contactDetail}</p>
-            <div><a className="quiet" href={words.contactLink} target="_blank" rel="noreferrer">{words.contactAction}</a></div>
+            <div><button className="quiet" onClick={() => setIsWriting(true)}>{words.contactAction}</button></div>
           </section>
         )}
       </div>
@@ -82,6 +84,7 @@ export function Profile() {
         <footer><p className="credit">{words.credit}</p></footer>
         <DeleteAccount />
       </div>
+      {isWriting && <Message onClose={() => setIsWriting(false)} />}
     </>
   )
 }
@@ -102,6 +105,7 @@ export function Privacy() {
         <p>Your profile has a Delete account button. It deletes your account and the book in it right away. Recipes on your devices stay until you delete them there.</p>
         <h2>Other sites</h2>
         <p>When you paste a YouTube link, Cilantro asks YouTube for that video's details. There are no ads and no tracking.</p>
+        {words.contactLink && <p>A message sent from your profile goes through Formspree, a form service, to the person who runs Cilantro. It has what you typed, and your email address only if you add it.</p>}
       </div>
     </>
   )

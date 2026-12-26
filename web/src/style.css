@@ -620,7 +620,7 @@ section > [role=status]:empty { display: none; }
   .dishes .drawing { width: 100%; height: auto; aspect-ratio: 1; }
   .plates { inset: 26px 8px 8px; }
   .month h2 { font-size: 2.8rem; }
-  .sheet { width: 600px; height: auto; max-height: 90dvh; margin: auto; padding: 0 32px 28px; }
+  .sheet { width: 600px; height: fit-content; max-height: 90dvh; margin: auto; padding: 0 32px 28px; }
   .sheet-end { bottom: -28px; }
 }
 @media (min-width: 1100px) {

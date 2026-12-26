@@ -114,7 +114,13 @@ export const words = {
   contactTitle: 'Tastes like soap?',
   contactDetail: 'Tell me about a mistake or an idea for Cilantro.',
   contactAction: 'Send a message',
-  /** Where messages go: the address of a form. The section only shows once there is one. */
+  messageLabel: 'Message',
+  messageEmail: 'Your email, if you want a reply',
+  messageSent: 'Sent',
+  messageThanks: 'Thanks for helping Cilantro grow.',
+  messageOffline: "You're offline. Try again when you're back.",
+  messageFailed: "It didn't send. Try again in a moment.",
+  /** The form's address at Formspree, like https://formspree.io/f/abcdwxyz. The section stays hidden without it. */
   contactLink: '',
   signInTitle: 'Put down roots',
   accountTitle: 'Your roots',
