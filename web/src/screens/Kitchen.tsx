@@ -18,14 +18,13 @@ export function Kitchen() {
       <h1>{words.kitchen}</h1>
       <div className="rooms">
         {([
-          ['groceries', words.shopTitle, words.shopDetail, ['scallion', 'milk', 'tomato']],
-          ['plan', words.planTitle, words.planDetail, ['d_salad', 'd_noodles', 'd_curry']],
-          ['pantry', words.pantryTitle, words.pantryDetail, ['spinach', 'egg', 'soysauce']],
-        ] as const).map(([path, title, detail, art]) => (
+          ['groceries', words.shopTitle, ['scallion', 'milk', 'tomato']],
+          ['plan', words.planTitle, ['d_salad', 'd_noodles', 'd_curry']],
+          ['pantry', words.pantryTitle, ['spinach', 'egg', 'soysauce']],
+        ] as const).map(([path, title, art]) => (
           <a key={path} className="room" href={`#/kitchen/${path}`}>
             <span className="trio">{art.map((name) => <Drawing key={name} name={name} />)}</span>
             <span className="row-title">{title}</span>
-            <span className="small">{detail}</span>
           </a>
         ))}
       </div>
