@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { timesPlanned } from '../core/book'
-import { addOwn, batchesListed, ownItems, removeItem, servingsListed, setServings, shopFor, toggleDish } from '../core/groceries'
+import { addOwn, batchesListed, clearGroceries, ownItems, removeItem, servingsListed, setServings, toggleDish } from '../core/groceries'
 import { missing, pantryNames } from '../core/pantry'
 import { vibes, type Recipe } from '../core/recipe'
 import { aisles, dishesWith, goesWell } from '../core/shopping'
@@ -88,14 +88,6 @@ export function Groceries() {
   const tip = isExplained ? words.hideDishes : words.showDishes
   const inCart = book.groceries.filter((g) => g.isInCart).length
   const match = goesWell(picked, recipes, book.pantry)
-  // Dishes on the plan come picked, unless the list was already started.
-  useEffect(() => {
-    if (!book.shopFor.length && !book.groceries.some((g) => !g.isOwn)) {
-      const planned = recipes.filter((r) => timesPlanned(book, r.id)).map((r) => r.id)
-      if (planned.length) change((b) => shopFor(b, planned))
-    }
-  }, [])
-
   const toggle = (id: string) => { setNote(''); change((b) => toggleDish(b, id)) }
   const tick = (index: number) => change((b) => ({
     ...b, groceries: b.groceries.map((g, i) => (i === index ? { ...g, isInCart: !g.isInCart } : g)),
@@ -164,7 +156,7 @@ export function Groceries() {
             const left = book.groceries.filter((g) => !g.isInCart).map((g) => `${g.name} ${g.amount}`.trim()).join('\n')
             if ((await sendText(left)) === 'copied') setNote('Copied, ready to paste.')
           })}>Send the list</button>
-          <button className="quiet" onClick={() => { change((b) => ({ ...b, groceries: [], shopFor: [], extraServings: {} })); setNote('') }}>Clear the list</button>
+          <button className="quiet" onClick={() => { change(clearGroceries); setNote('') }}>Clear the list</button>
         </div>
       )}
       {task.problem && <p role="alert">{task.problem}</p>}

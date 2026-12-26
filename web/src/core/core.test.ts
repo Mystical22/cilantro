@@ -6,7 +6,7 @@ import { missing } from './pantry'
 import { bannerDrawings, drawingOf, drawingOfDish } from './pictures'
 import { kindOf, paintDish } from '../paint/dish'
 import { fillWeek, planWeek } from './plan'
-import { addToGroceries, batchesPlanned, keepUp, shopFor } from './groceries'
+import { addToGroceries, keepUp, listPlanned, shopFor } from './groceries'
 import { answer, opponent, startRanking } from './ranker'
 import { newRecipe, shareText, webLink, videoIdIn } from './recipe'
 import { aisleOf, dishesWith, goesWell, parseAmount, shoppingList } from './shopping'
@@ -362,17 +362,20 @@ test('the grocery list counts servings and keeps up with the plan', () => {
   const day = today(), on = (n: number) => ({ day: addDays(day, n), slot: 'breakfast' as const, recipeId: bars.id })
   const step = (book: b.Book, edit: (book: b.Book) => b.Book) => keepUp(book, edit(book))
   const amounts = (book: b.Book) => book.groceries.map((g) => g.amount)
-  let book = step(bookOf(bars), (x) => b.addToPlan(x, [on(1)]))
+  const planned = step(bookOf(bars), (x) => b.addToPlan(x, [on(1)]))
+  expect(planned.groceries).toEqual([])
+  let book = step(planned, (x) => listPlanned(x, x.plan))
   expect(amounts(book)).toEqual(['500 g', '2'])
   book = { ...book, groceries: book.groceries.map((g) => ({ ...g, isInCart: true })) }
   book = step(book, (x) => b.addToPlan(x, [on(2)]))
+  book = step(book, (x) => listPlanned(x, x.plan))
   expect(amounts(book)).toEqual(['500 g', '2'])
   expect(book.groceries.every((g) => g.isInCart)).toBe(true)
   expect(amounts(step(book, (x) => ({ ...x, eaters: 5 })))).toEqual(['1000 g', '4'])
   const halved = step(book, (x) => b.saveRecipe(x, { ...bars, size: 0.5 }))
   expect(amounts(halved)).toEqual(['250 g', '1'])
   expect(amounts(step(halved, (x) => ({ ...x, eaters: 3 })))).toEqual(['500 g', '2'])
-  expect(batchesPlanned(b.saveRecipe(book, { ...bars, makes: null }), { ...bars, makes: null })).toBe(2)
+  expect(amounts(step(book, (x) => b.saveRecipe(x, { ...bars, makes: null })))).toEqual(['1000 g', '4'])
   book = step(book, (x) => b.removeFromPlan(x, x.plan.map((p) => p.id)))
   expect(book.shopFor).toEqual([])
   expect(book.groceries).toEqual([])

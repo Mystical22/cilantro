@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as b from './book'
-import { addOwn, addToGroceries, keepUp, ownItems, servingsListed, setServings, toggleDish } from './groceries'
+import { addOwn, addToGroceries, clearGroceries, keepUp, listPlanned, notListed, ownItems, servingsListed, setServings, toggleDish } from './groceries'
 import { mergeBooks } from './merge'
 import { newRecipe } from './recipe'
 
@@ -44,7 +44,7 @@ test('servings are counted by hand and with the plan', () => {
   const bars = newRecipe({ id: 'bars', title: 'Bars', makes: 8, ingredients: ['500g yogurt'] })
   const step = (book: b.Book, edit: (book: b.Book) => b.Book) => keepUp(book, edit(book))
   const count = (book: b.Book, id = 'bars') => servingsListed(book, b.findRecipe(book, id)!)
-  const plan = (day: string) => (book: b.Book) => b.addToPlan(book, [{ day, slot: 'dinner', recipeId: 'bars' }])
+  const plan = (day: string) => (book: b.Book) => { const next = b.addToPlan(book, [{ day, slot: 'dinner', recipeId: 'bars' }]); return listPlanned(next, next.plan) }
   let book = b.saveRecipe(start, bars)
   expect(count(book)).toBe(0)
   // One batch is enough until the ninth serving.
@@ -81,4 +81,30 @@ test('servings from two devices come together', () => {
   expect(list(mergeBooks(base, phone, mac)).sort()).toEqual(['carrots 10', 'onion 13'])
   expect(mergeBooks(base, base, mac).extraServings).toEqual({ soup: 2, stew: 4 })
   expect(mergeBooks(null, base, start).extraServings).toEqual({ soup: 2, stew: 2 })
+})
+
+test('a planned week goes on the list when asked', () => {
+  const on = (day: string, recipeId: string) => ({ day, slot: 'dinner' as const, recipeId })
+  const step = (book: b.Book, edit: (book: b.Book) => b.Book) => keepUp(book, edit(book))
+  const count = (book: b.Book, id: string) => servingsListed(book, b.findRecipe(book, id)!)
+  const bare = b.saveRecipe(start, newRecipe({ id: 'bare', title: 'Bare' }))
+  const planned = step(bare, (x) => b.addToPlan(x, [on('2099-01-01', 'soup'), on('2099-01-02', 'soup'), on('2099-01-03', 'bare'), on('2099-01-20', 'stew'), on('2020-01-01', 'stew')]))
+  expect([planned.shopFor, planned.groceries]).toEqual([[], []])
+  const week = planned.plan.filter((p) => p.day < '2099-01-08')
+  // Not the week after, days that are over, or dishes without ingredients.
+  let book = step(planned, (x) => listPlanned(x, week))
+  expect([book.shopFor, count(book, 'soup'), list(book)]).toEqual([['soup'], 2, ['onion 2', 'carrots 4']])
+  expect(notListed(book, book.plan).map((p) => p.day)).toEqual(['2099-01-20'])
+  expect(step(book, (x) => listPlanned(x, x.plan.slice(0, 3)))).toEqual(book)
+  // A new dish waits for the button, a moved one stays on, and a removed one comes off.
+  const more = step(book, (x) => b.addToPlan(x, [on('2099-01-04', 'soup')]))
+  expect([count(more, 'soup'), notListed(more, more.plan).length]).toEqual([2, 2])
+  expect(count(step(book, (x) => b.movePlanned(x, x.plan[0].id, '2099-01-05', 'lunch')), 'soup')).toBe(2)
+  expect(count(step(book, (x) => b.removeFromPlan(x, [x.plan[0].id])), 'soup')).toBe(1)
+  // Taken off in the grocery run, or with the whole list, it can be added again.
+  for (const off of [setServings(book, 'soup', 0), clearGroceries(book)]) expect([notListed(off, off.plan).length, off.groceries]).toEqual([3, []])
+  // Older books had everything planned on the list.
+  const old = JSON.parse(JSON.stringify(book)); old.plan.forEach((p: any) => { delete p.isListed })
+  expect(b.readBook(old).plan.map((p) => p.isListed)).toEqual([true, true, false, false, false])
+  expect(b.readBook(JSON.parse(JSON.stringify(book)))).toEqual(book)
 })

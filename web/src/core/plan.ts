@@ -1,10 +1,10 @@
-import { planFor, type Book, type PlannedMeal, type Slot } from './book'
+import { planFor, type Book, type NewPlannedMeal, type Slot } from './book'
 import { addDays, today } from './days'
 import { missing, words } from './pantry'
 import { needsRecipe, vibes, type Recipe } from './recipe'
 
 /** Finds a dish for every chosen meal that has nothing planned yet. Days that are over are left alone. */
-export function fillWeek(book: Book, days: string[], meals: Slot[], wishes: string, shuffle = 0): Omit<PlannedMeal, 'id'>[] {
+export function fillWeek(book: Book, days: string[], meals: Slot[], wishes: string, shuffle = 0): NewPlannedMeal[] {
   const used = new Set(book.plan.filter((p) => days.includes(p.day)).map((p) => p.recipeId))
   return meals.flatMap((slot, i) => {
     const free = days.filter((day) => day >= today() && !planFor(book, day, slot).length)

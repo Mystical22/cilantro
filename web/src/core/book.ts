@@ -21,7 +21,11 @@ export interface PlannedMeal {
   day: string
   slot: Slot
   recipeId: string
+  /** Whether the grocery list counts this meal. */
+  isListed: boolean
 }
+
+export type NewPlannedMeal = Omit<PlannedMeal, 'id' | 'isListed'>
 
 /** Everything the user has saved. The functions below return a changed copy. */
 export interface Book {
@@ -112,16 +116,16 @@ export const planOn = (book: Book, day: string) =>
   book.plan.filter((p) => p.day === day).sort((a, b) => slots.indexOf(a.slot) - slots.indexOf(b.slot))
 export const planFor = (book: Book, day: string, slot: Slot) => book.plan.filter((p) => p.day === day && p.slot === slot)
 
-/** How often a recipe is still to be cooked, from today on. */
-export const timesPlanned = (book: Book, id: string, from = today()) =>
-  book.plan.filter((p) => p.recipeId === id && p.day >= from).length
+/** The meals a recipe is still to be cooked for, from today on. */
+export const stillPlanned = (book: Book, id: string, from = today()) => book.plan.filter((p) => p.recipeId === id && p.day >= from)
+export const timesPlanned = (book: Book, id: string, from = today()) => stillPlanned(book, id, from).length
 
-/** The same dish only goes on a meal once. */
-export const addToPlan = (book: Book, meals: Omit<PlannedMeal, 'id'>[]): Book => ({
+/** The same dish only goes on a meal once. It's not on the grocery list until someone puts it there. */
+export const addToPlan = (book: Book, meals: NewPlannedMeal[]): Book => ({
   ...book,
   plan: [...book.plan, ...meals
     .filter((m) => !planFor(book, m.day, m.slot).some((p) => p.recipeId === m.recipeId))
-    .map((m) => ({ ...m, id: newId() }))],
+    .map(({ day, slot, recipeId }) => ({ id: newId(), day, slot, recipeId, isListed: false }))],
 })
 
 /** The soonest time a recipe is still planned. */
@@ -198,6 +202,8 @@ export function readBook(data: any): Book {
       id: text(p.id) || newId(), day: p.day, recipeId: p.recipeId,
       // Plans from before there were meals go where the recipe fits.
       slot: slots.find((s) => s === p.slot) ?? slots.findLast((s) => recipes.find((r) => r.id === p.recipeId)?.vibes.includes(s)) ?? 'dinner',
+      // In older books, everything planned was on the list by itself.
+      isListed: listed.includes(p.recipeId) && p.isListed !== false,
     })),
     groceries: list(data.groceries).filter((g) => g && text(g.name)).map((g) => ({
       name: g.name, amount: text(g.amount), aisle: text(g.aisle) || 'Other', isInCart: g.isInCart === true, ...(g.isOwn === true && { isOwn: true as const }),

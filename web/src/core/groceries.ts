@@ -1,16 +1,16 @@
-import { findRecipe, timesPlanned, type Book } from './book'
+import { findRecipe, stillPlanned, type Book, type PlannedMeal } from './book'
+import { today } from './days'
 import type { Recipe } from './recipe'
 import { sized } from './scale'
 import { pantryNames } from './pantry'
 import { aisleOf, joinLists, parseAmount, shoppingList, neat, type GroceryItem } from './shopping'
 
-/** The servings the plan needs. If a recipe doesn't say how many it makes, every planned meal is one. */
-const servingsPlanned = (book: Book, recipe: Recipe) => timesPlanned(book, recipe.id) * (recipe.makes ? book.eaters : 1)
+/** The servings needed for the planned meals that are on the list. If a recipe doesn't say how many it makes, every meal is one. */
+const servingsPlanned = (book: Book, recipe: Recipe) =>
+  stillPlanned(book, recipe.id).filter((p) => p.isListed).length * (recipe.makes ? book.eaters : 1)
 
+/** How many times to make a recipe. Without its servings, every one is a new batch. */
 const batchesFor = (recipe: Recipe, servings: number) => Math.ceil(servings / (sized(recipe).makes ?? 1))
-
-/** How many times to make a recipe for the days it's planned. Without its servings, every day is a new batch. */
-export const batchesPlanned = (book: Book, recipe: Recipe) => batchesFor(recipe, servingsPlanned(book, recipe))
 
 /** How many servings of a dish the list is for: what's planned, and what was added by hand. */
 export function servingsListed(book: Book, recipe: Recipe): number {
@@ -33,7 +33,8 @@ const keepTicks = (list: GroceryItem[], before: GroceryItem[]) =>
 export function shopFor(old: Book, ids: string[]): Book {
   const recipes = ids.map((id) => findRecipe(old, id)).filter((r) => r !== undefined)
   const extraServings = Object.fromEntries(Object.entries(old.extraServings).filter(([id]) => ids.includes(id)))
-  const book = { ...old, shopFor: recipes.map((r) => r.id), extraServings }
+  const plan = old.plan.map((p) => (p.isListed && !ids.includes(p.recipeId) ? { ...p, isListed: false } : p))
+  const book = { ...old, plan, shopFor: recipes.map((r) => r.id), extraServings }
   const list = shoppingList(recipes.flatMap((r) => toBuy(book, r)), book.pantry)
   return { ...book, groceries: [...keepTicks(list, book.groceries), ...book.groceries.filter((g) => g.isOwn)] }
 }
@@ -51,6 +52,20 @@ export function setServings(book: Book, id: string, servings: number): Book {
   if (!extraServings[id]) delete extraServings[id]
   return shopFor({ ...book, extraServings }, book.shopFor.includes(id) ? book.shopFor : [...book.shopFor, id])
 }
+
+/** Planned meals that could still go on the list. */
+export const notListed = (book: Book, meals: PlannedMeal[]) =>
+  meals.filter((p) => !p.isListed && p.day >= today() && findRecipe(book, p.recipeId)?.ingredients.length)
+
+/** Puts planned meals on the list, one serving each for everyone who's eating. */
+export function listPlanned(book: Book, meals: PlannedMeal[]): Book {
+  const added = notListed(book, meals)
+  const plan = book.plan.map((p) => (added.some((a) => a.id === p.id) ? { ...p, isListed: true } : p))
+  return shopFor({ ...book, plan }, [...new Set([...book.shopFor, ...added.map((p) => p.recipeId)])])
+}
+
+/** Takes everything off, also what was typed in. */
+export const clearGroceries = (book: Book): Book => ({ ...shopFor(book, []), groceries: [] })
 
 /** Reads what someone typed or said: "2 lemons, paper towels and oat milk" is three things. */
 export function ownItems(text: string): GroceryItem[] {
@@ -91,24 +106,20 @@ export function addToGroceries(book: Book, id: string): Book {
 }
 
 /**
- * Keeps the list in step after a change: a dish that needs another batch goes on it,
- * one that's taken off the plan comes off, and halving or doubling changes the amounts.
+ * Keeps the list in step after a change: a dish that's taken off the plan comes off,
+ * and halving, doubling or cooking for more people changes the amounts.
  */
 export function keepUp(before: Book, after: Book): Book {
   // The change was to the list itself.
   if (after.groceries !== before.groceries) return after
   if (after.plan === before.plan && after.recipes === before.recipes && after.eaters === before.eaters) return after
   let hasChanged = before.shopFor.some((id) => !after.shopFor.includes(id))
-  const ids = [...after.shopFor]
-  for (const recipe of after.recipes) {
-    const old = findRecipe(before, recipe.id)
-    if (!ids.includes(recipe.id)) {
-      const isMorePlanned = timesPlanned(after, recipe.id) > timesPlanned(before, recipe.id)
-      if (!isMorePlanned || batchesPlanned(after, recipe) <= (old ? batchesPlanned(before, old) : 0) || !shoppingList([recipe], after.pantry).length) continue
-      ids.push(recipe.id)
-    } else if (old && servingsPlanned(before, old) > 0 && servingsPlanned(after, recipe) + (after.extraServings[recipe.id] ?? 0) <= 0) ids.splice(ids.indexOf(recipe.id), 1)
-    else if (old && batchesListed(before, old) === batchesListed(after, recipe) && old?.size === recipe.size && String(old?.ingredients) === String(recipe.ingredients)) continue
-    hasChanged = true
-  }
+  const ids = after.shopFor.filter((id) => {
+    const old = findRecipe(before, id), recipe = findRecipe(after, id)
+    if (!old || !recipe) { hasChanged = true; return recipe !== undefined }
+    const isOff = servingsPlanned(before, old) > 0 && servingsPlanned(after, recipe) + (after.extraServings[id] ?? 0) <= 0
+    if (isOff || batchesListed(before, old) !== batchesListed(after, recipe) || old.size !== recipe.size || String(old.ingredients) !== String(recipe.ingredients)) hasChanged = true
+    return !isOff
+  })
   return hasChanged ? shopFor(after, ids) : after
 }

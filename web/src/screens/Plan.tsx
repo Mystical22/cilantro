@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { addToPlan, findRecipe, movePlanned, planFor, removeFromPlan, slots, type Slot } from '../core/book'
+import { addToPlan, findRecipe, movePlanned, planFor, removeFromPlan, slots, type PlannedMeal, type Slot } from '../core/book'
 import { addDays, dateOf, longDay, today } from '../core/days'
+import { listPlanned, notListed } from '../core/groceries'
 import { fillWeek } from '../core/plan'
 import type { Recipe } from '../core/recipe'
 import { useDrag } from '../drag'
@@ -30,7 +31,7 @@ export function Plan() {
   const [spot, setSpot] = useState<{ day: string; slot: Slot } | null>(null)
   const [wishes, setWishes] = useState('')
   const [fills, setFills] = useState<Slot[]>(['dinner'])
-  const [shuffle, setShuffle] = useState(0)
+  const [shuffle, setShuffle] = useState(() => Math.floor(Math.random() * 13))
   const [filled, setFilled] = useState<string[]>([])
   const [note, setNote] = useState('')
   /** Where a dish landed, only for screen readers. Everyone else can see it. */
@@ -40,10 +41,11 @@ export function Plan() {
     try { return localStorage.getItem(learned) !== null } catch { return false }
   })
   /** The meal that was just taken off, in case it slipped. */
-  const [removed, setRemoved] = useState<{ day: string; slot: Slot; recipeId: string } | null>(null)
+  const [removed, setRemoved] = useState<PlannedMeal | null>(null)
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
   const week = book.plan.filter((p) => days.includes(p.day))
+  const toList = notListed(book, week), ahead = week.filter((p) => p.day >= today()), isAnyListed = ahead.some((p) => p.isListed)
   const title = (id: string) => findRecipe(book, id)?.title ?? ''
   const wanted = search.trim().toLowerCase()
   const options = book.recipes
@@ -51,6 +53,15 @@ export function Plan() {
     .sort((a, b) => (spot ? Number(b.vibes.includes(spot.slot)) - Number(a.vibes.includes(spot.slot)) : 0) || a.title.localeCompare(b.title))
   const weekRecipes = [...new Set(week.map((p) => p.recipeId))].map((id) => findRecipe(book, id)).filter((r) => r !== undefined)
 
+  const bare = weekRecipes.filter((r) => !r.ingredients.length && ahead.some((p) => p.recipeId === r.id)).map((r) => r.title)
+
+  function undoRemove(meal: PlannedMeal) {
+    change((b) => {
+      const back = addToPlan(b, [meal])
+      return meal.isListed ? listPlanned(back, planFor(back, meal.day, meal.slot).filter((p) => p.recipeId === meal.recipeId)) : back
+    })
+    setRemoved(null)
+  }
   function put({ recipeId, planId }: Picked, day: string, slot: Slot) {
     change((b) => (planId ? movePlanned(b, planId, day, slot) : addToPlan(b, [{ day, slot, recipeId }])))
     setNote('')
@@ -121,7 +132,7 @@ export function Plan() {
         <div className={`tray-top ${isSearching && !dragged && !removed ? 'is-searching' : ''} ${picked ? 'has-pick' : ''}`}>
           <p aria-live="polite">
             {dragged?.planId ? (isLeaving ? 'Let go to take it off the plan.' : 'Drag it out of the week to remove it.') : removed ? `${title(removed.recipeId)} is off the plan.` : hint}
-            {removed && !dragged && <> <button className="inline" onClick={() => { change((b) => addToPlan(b, [{ day: removed.day, slot: removed.slot, recipeId: removed.recipeId }])); setRemoved(null) }}>Undo</button></>}
+            {removed && !dragged && <> <button className="inline" onClick={() => undoRemove(removed)}>Undo</button></>}
           </p>
           {picked?.planId && <button className="quiet" onClick={() => remove(picked.planId!)}>Remove</button>}
           {(picked || spot) && <button className="quiet" onClick={() => { setPicked(null); setSpot(null) }}>Cancel</button>}
@@ -185,16 +196,25 @@ export function Plan() {
         <p role="status" className="sr">{landed}</p>
         {note && <p role="alert" className="small">{note}</p>}
         <Eaters />
+        {toList.length > 0 && (
+          <button className="cut to-list" onClick={() => change((b) => listPlanned(b, toList))}>
+            <svg viewBox="0 0 28 28" aria-hidden><path d="M4 12h20l-2.4 11.5H6.4zM9 12l4-7.5M19 12l-4-7.5M14 14.6v6.4M10.8 17.8h6.4" /></svg>
+            {isAnyListed ? words.listRest : words.listWeek}
+          </button>
+        )}
+        <p role="status" className={!toList.length && isAnyListed ? '' : 'sr'}>{!toList.length && isAnyListed && <>{words.weekListed} <a className="inline" href="#/kitchen/groceries">See the list</a></>}</p>
+        {!toList.length && bare.length > 0 && <p className="small">No ingredients to add yet for {bare.join(', ')}.</p>}
         <AskServings recipes={weekRecipes} />
-        {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your diary</a> or <a className="inline" href="#/kitchen/groceries">shop for it</a>. Your grocery list keeps up by itself.</p>}
+        {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your diary</a></p>}
       </section>
 
       <section className="fill">
         <h2>{words.fillTitle}</h2>
+        <p>{words.fillDetail}</p>
         <div className="chips" role="group" aria-label="Meals to fill">
           {slots.map((s) => <button key={s} className="chip" aria-pressed={fills.includes(s)} onClick={() => setFills(fills.includes(s) ? fills.filter((x) => x !== s) : [...fills, s])}>{s}</button>)}
         </div>
-        <label>Wishes
+        <label>Any requests?
           <textarea rows={2} value={wishes} placeholder="Quick dinners, use up the spinach, no tofu..." onChange={(e) => setWishes(e.target.value)} />
         </label>
         <div className="actions">
