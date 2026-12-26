@@ -305,12 +305,11 @@ section > [role=status]:empty { display: none; }
 .ask .cut { width: auto; }
 .picker { display: grid; gap: 14px; }
 .picker legend { font-size: 1.0625rem; }
-.picker summary { display: flex; align-items: center; gap: 12px; min-height: 58px; border-top: 1px solid var(--rule); cursor: pointer; list-style: none; }
-.picker summary::-webkit-details-marker { display: none; }
-.picker summary h2, .slot-name, .row-note { text-transform: capitalize; }
-.picker summary::after { content: '+'; margin-left: auto; font: 1.7rem/1 var(--serif); }
-.picker [open] > summary::after { content: '−'; }
-.picker .chip { background: var(--leaf-light); border-color: transparent; }
+.course h2 button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; border-top: 1px solid var(--rule); font: inherit; letter-spacing: inherit; text-align: left; text-transform: capitalize; cursor: pointer; }
+.course h2 .small { text-transform: none; font-family: var(--sans); letter-spacing: 0; }
+.slot-name, .row-note { text-transform: capitalize; }
+.course h2 button::after { content: '+'; margin-left: auto; font: 1.7rem/1 var(--serif); }
+.course h2 button[aria-expanded='true']::after { content: '−'; }
 .card { position: relative; align-self: start; }
 .card .dish > .small:last-child { padding-right: 34px; }
 .card:has(.corner > :nth-child(2)) .dish > .small:last-child { padding-right: 66px; }
@@ -384,6 +383,8 @@ section > [role=status]:empty { display: none; }
 }
 .picks { display: grid; }
 .pick { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--grid); }
+/* Reaches a little past the column, so the names stay lined up. */
+.pick.on { margin-inline: -10px; padding-inline: 10px; background: var(--leaf-light); }
 .pick .drawing { flex: none; width: 40px; height: 40px; }
 .pick > span { flex: 1; min-width: 0; line-height: 1.3; }
 .pick small { display: block; font-size: 0.875rem; color: var(--soft); }

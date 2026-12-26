@@ -129,7 +129,7 @@ export function Groceries() {
       <Back to="/kitchen">{words.kitchen}</Back>
       <h1>{words.shopTitle}</h1>
       {!recipes.length && <p className="empty">Add ingredients to your recipes first.</p>}
-      {recipes.length > 0 && <Picker recipes={recipes} chosen={chosen} onRemove={toggle} />}
+      {recipes.length > 0 && <Picker recipes={recipes} chosen={chosen} />}
       {recipes.length > 0 && <Eaters recipes={picked} />}
       <AskServings recipes={picked} />
       {match && (
@@ -232,8 +232,7 @@ function Item({ name, onRemove, children }: { name: string; onRemove: () => void
 }
 
 /** Recipes by meal type, with how many servings to shop for. One that suits two meals is under both. */
-function Picker({ recipes, chosen, onRemove }: { recipes: Recipe[]; chosen: Set<string>; onRemove: (id: string) => void }) {
-  const { book } = useStore()
+function Picker({ recipes, chosen }: { recipes: Recipe[]; chosen: Set<string> }) {
   const [search, setSearch] = useState('')
   const wanted = search.trim().toLowerCase()
   const shown = recipes
@@ -250,40 +249,43 @@ function Picker({ recipes, chosen, onRemove }: { recipes: Recipe[]; chosen: Set<
     <fieldset className="picker">
       <legend>What are you cooking?</legend>
       <input type="search" aria-label="Search recipes" placeholder="Search names or ingredients" value={search} onChange={(e) => setSearch(e.target.value)} />
-      {recipes.some((r) => chosen.has(r.id)) && (
-        <div className="chips" role="group" aria-label="Chosen">
-          {recipes.filter((r) => chosen.has(r.id)).map((r) => (
-            <button key={r.id} type="button" className="chip" aria-label={`Remove ${r.title}`} onClick={() => onRemove(r.id)}>{r.title} <span aria-hidden>×</span></button>
-          ))}
-        </div>
-      )}
-      {groups.map(([type, list]) => {
-        const count = list.filter((r) => chosen.has(r.id)).length
-        return (
-          <details key={`${type}${wanted && 'found'}`} open={!isLong || wanted !== ''}>
-            <summary><h2>{type}</h2><span className="small">{count ? `${count} of ${list.length} chosen` : list.length}</span></summary>
-            <div className="picks">
-              {list.map((r) => {
-                const times = timesPlanned(book, r.id), servings = servingsListed(book, r), batches = batchesListed(book, r)
-                const about = [times > 0 && `planned ${times}x`, servings > 0 && r.makes && (batches === 1 ? 'one batch' : `${batches} batches`)].filter(Boolean).join(', ')
-                const set = (n: number) => change((b) => setServings(b, r.id, n))
-                return (
-                  <div key={r.id} className="pick" role="group" aria-label={`Servings of ${r.title}`}>
-                    <DishPicture title={r.title} recipeId={r.id} />
-                    <span>{r.title}{about && <small>{about}</small>}</span>
-                    <div className="count">
-                      <button type="button" className="quiet" aria-label="One less" aria-disabled={!servings} onClick={() => servings && set(servings - 1)}>−</button>
-                      <output>{servings}</output>
-                      <button type="button" className="quiet" aria-label="One more" aria-disabled={servings >= 99} onClick={() => servings < 99 && set(servings + 1)}>+</button>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </details>
-        )
-      })}
+      {groups.map(([type, list]) => (
+        <Dishes key={`${type}${wanted && 'found'}`} type={type} list={list} chosen={chosen} startsOpen={!isLong || wanted !== ''} />
+      ))}
       {!groups.length && <p>{words.noMatch}</p>}
     </fieldset>
+  )
+}
+
+/** One meal type. Folded up, it still shows the dishes that were chosen. */
+function Dishes({ type, list, chosen, startsOpen }: { type: string; list: Recipe[]; chosen: Set<string>; startsOpen: boolean }) {
+  const { book } = useStore()
+  const [isOpen, setIsOpen] = useState(startsOpen)
+  const picked = list.filter((r) => chosen.has(r.id))
+  const shown = isOpen ? list : picked
+  return (
+    <section className="course">
+      <h2><button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>{type} <span className="small">{picked.length ? `${picked.length} of ${list.length} chosen` : list.length}</span></button></h2>
+      {shown.length > 0 && (
+        <div className="picks">
+          {shown.map((r) => {
+            const times = timesPlanned(book, r.id), servings = servingsListed(book, r), batches = batchesListed(book, r)
+            const about = [times > 0 && `planned ${times}x`, servings > 0 && r.makes && (batches === 1 ? 'one batch' : `${batches} batches`)].filter(Boolean).join(', ')
+            const set = (n: number) => change((b) => setServings(b, r.id, n))
+            return (
+              <div key={r.id} className={`pick ${chosen.has(r.id) ? 'on' : ''}`} role="group" aria-label={`Servings of ${r.title}`}>
+                <DishPicture title={r.title} recipeId={r.id} />
+                <span>{r.title}{about && <small>{about}</small>}</span>
+                <div className="count">
+                  <button type="button" className="quiet" aria-label="One less" aria-disabled={!servings} onClick={() => servings && set(servings - 1)}>−</button>
+                  <output>{servings}</output>
+                  <button type="button" className="quiet" aria-label="One more" aria-disabled={servings >= 99} onClick={() => servings < 99 && set(servings + 1)}>+</button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }
