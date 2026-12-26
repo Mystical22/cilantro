@@ -9,7 +9,7 @@ import { fillWeek, planWeek } from './plan'
 import { addToGroceries, batchesPlanned, keepUp, shopFor } from './groceries'
 import { answer, opponent, startRanking } from './ranker'
 import { newRecipe, shareText, webLink, videoIdIn } from './recipe'
-import { aisleOf, goesWell, parseAmount, sharedIn, shoppingList } from './shopping'
+import { aisleOf, dishesWith, goesWell, parseAmount, shoppingList } from './shopping'
 import { scaleIngredient } from './scale'
 import { findColumns, joinLines, type Line, type Word } from './scan'
 import { sampleBook, withoutSamples } from '../samples'
@@ -94,7 +94,8 @@ test('the shopping list adds up', () => {
   const list = shoppingList([ramen, cake], 'milk')
   expect(list.map((i) => `${i.name} ${i.amount}`)).toEqual(['eggs 5', 'scallions 2', 'noodles 1 pack', 'flour 200 g'])
   expect(list.map((i) => i.aisle)).toEqual(['Dairy and eggs', 'Produce', 'Pantry', 'Pantry'])
-  expect(sharedIn([ramen, cake]).map((s) => s.name)).toEqual(['eggs'])
+  expect(dishesWith('eggs', [ramen, cake])).toEqual([ramen.title, cake.title])
+  expect(dishesWith('paper towels', [ramen, cake])).toEqual([])
   expect(shoppingList([ramen, ramen], '')[0].amount).toBe('4')
 })
 

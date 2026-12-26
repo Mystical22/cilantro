@@ -351,6 +351,10 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .basket { text-align: center; display: grid; gap: 10px; }
 .basket .pile { max-width: 340px; margin: 0 auto; }
 .list { gap: 26px; }
+.aisle { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.aisle .corner-button::after { right: auto; left: 0; }
+.item .tick:has(small) { padding: 8px 0; }
+.item small { display: inline-block; width: 100%; font-size: 0.9375rem; line-height: 1.35; color: var(--soft); }
 .list .item { display: flex; align-items: center; border-bottom: 1px solid var(--grid); }
 .item .tick { flex: 1; min-width: 0; }
 .item .quiet { width: 44px; justify-content: center; font-size: 1.4rem; text-decoration: none; }

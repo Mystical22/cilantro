@@ -120,20 +120,10 @@ export function aisleOf(name: string): string {
   return shelfPatterns.find(([, pattern]) => pattern.test(name))?.[0] ?? 'Other'
 }
 
-/** Ingredients used by more than one of the recipes. */
-export function sharedIn(recipes: Recipe[]): { name: string; recipes: string[] }[] {
-  const uses = new Map<string, { name: string; recipes: string[] }>()
-  for (const recipe of recipes) {
-    for (const ingredient of recipe.ingredients) {
-      const { name } = parseAmount(ingredient)
-      const key = keyOf(name)
-      if (!key) continue
-      const use = uses.get(key) ?? { name, recipes: [] }
-      if (!use.recipes.includes(recipe.title)) use.recipes.push(recipe.title)
-      uses.set(key, use)
-    }
-  }
-  return [...uses.values()].filter((use) => use.recipes.length > 1)
+/** The dishes something on the list is for. */
+export function dishesWith(item: string, recipes: Recipe[]): string[] {
+  const key = keyOf(item)
+  return recipes.filter((r) => r.ingredients.some((i) => keyOf(parseAmount(i).name) === key)).map((r) => r.title)
 }
 
 /** Another recipe that needs little more than what's already being bought. */

@@ -3,14 +3,14 @@ import { timesPlanned } from '../core/book'
 import { addOwn, batchesPlanned, ownItems, removeItem, shopFor, toggleDish } from '../core/groceries'
 import { missing, pantryNames } from '../core/pantry'
 import { vibes, type Recipe } from '../core/recipe'
-import { aisles, goesWell, sharedIn } from '../core/shopping'
+import { aisles, dishesWith, goesWell } from '../core/shopping'
 import { drawingOf } from '../core/pictures'
 import { DishPicture, Drawing, IngredientDrawing } from '../pictures'
 import { Pile } from '../Pile'
 import { sendText } from '../card'
 import { change, useStore } from '../store'
 import { AskServings, Eaters, Back, RecipeRow, useTask } from '../ui'
-import { listed, words } from '../words'
+import { words } from '../words'
 
 export function Kitchen() {
   return (
@@ -82,7 +82,8 @@ export function Groceries() {
   const [note, setNote] = useState('')
   const task = useTask()
   const picked = recipes.filter((r) => chosen.has(r.id))
-  const shared = sharedIn(picked)
+  /** The aisles that show which dishes their things are for. */
+  const [explained, setExplained] = useState<string[]>([])
   const inCart = book.groceries.filter((g) => g.isInCart).length
   const match = goesWell(picked, recipes, book.pantry)
   // Dishes on the plan come picked, unless the list was already started.
@@ -106,7 +107,6 @@ export function Groceries() {
       {recipes.length > 0 && <Picker recipes={recipes} chosen={chosen} onToggle={toggle} />}
       {recipes.length > 0 && <Eaters />}
       <AskServings recipes={picked} />
-      {shared.length > 0 && <p>Buy once: {listed(shared)}.</p>}
       {match && (
         <p>{match.recipe.title} {match.extra.length ? `only needs ${match.extra.join(' and ')} on top` : 'needs nothing extra'}. <button className="inline" onClick={() => toggle(match.recipe.id)}>Add it too</button></p>
       )}
@@ -133,19 +133,28 @@ export function Groceries() {
             <p className="small">{inCart} of {book.groceries.length} in the basket</p>
           </div>
           <section className="list">
-            {aisles.filter((aisle) => book.groceries.some((g) => g.aisle === aisle)).map((aisle) => (
-              <div key={aisle}>
-                <h2>{aisle}</h2>
+            {aisles.filter((aisle) => book.groceries.some((g) => g.aisle === aisle)).map((aisle) => {
+              const isExplained = explained.includes(aisle), tip = isExplained ? words.hideDishes : words.showDishes
+              return <div key={aisle}>
+                <div className="aisle">
+                  <h2>{aisle}</h2>
+                  {book.groceries.some((g) => g.aisle === aisle && !g.isOwn) && (
+                    <button className={`corner-button ${isExplained ? 'on' : ''}`} data-tip={tip} aria-label={`${tip}: ${aisle}`} aria-pressed={isExplained}
+                      onClick={() => setExplained(isExplained ? explained.filter((a) => a !== aisle) : [...explained, aisle])}>
+                      <svg viewBox="0 0 28 28" aria-hidden><path d="M7 4h15v20H7z" /><path d="M4.5 8.5h5M4.5 14h5M4.5 19.5h5M13 9.5h5.5M13 14h5.5M13 18.5h3.5" /></svg>
+                    </button>
+                  )}
+                </div>
                 {book.groceries.map((g, i) => g.aisle === aisle && (
                   <div key={i} className="item"><label className="tick">
                     <input type="checkbox" checked={g.isInCart} onChange={() => tick(i)} />
                     <IngredientDrawing of={g.name} />
-                    <span>{g.name}</span><span className="small">{g.amount}</span>
+                    <span>{g.name}{isExplained && !g.isOwn && <small>{dishesWith(g.name, picked).join(', ')}</small>}</span><span className="small">{g.amount}</span>
                   </label>
                   {g.isOwn && <button className="quiet" aria-label={`Remove ${g.name}`} onClick={() => change((b) => removeItem(b, g))}>×</button>}</div>
                 ))}
               </div>
-            ))}
+            })}
           </section>
         </div>
       )}
