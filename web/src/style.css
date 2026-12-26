@@ -39,7 +39,7 @@ h3 { font-size: 1.3rem; }
 .top { position: relative; z-index: 4; pointer-events: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(14px + env(safe-area-inset-top)) var(--side) 10px; }
 .top > * { pointer-events: auto; }
 .top .cut { width: auto; min-height: 46px; }
-.brand { display: flex; align-items: center; gap: 6px; font-size: 1.9rem; letter-spacing: -0.03em; text-decoration: none; }
+.brand { display: flex; align-items: center; min-height: 48px; gap: 6px; font-size: 1.9rem; letter-spacing: -0.03em; text-decoration: none; }
 .brand .drawing { width: 34px; height: 42px; }
 main {
   display: flex; flex-direction: column; gap: 24px; max-width: 1320px; margin: 0 auto;

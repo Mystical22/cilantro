@@ -56,10 +56,12 @@ export function App() {
     <>
       <header className="top">
         <a className="brand" href="#/"><Drawing name="cilantro" />Cilantro</a>
-        <div className="top-buttons">
-          <a className="help" href="#/welcome" title={words.help} aria-label={words.help}>?</a>
-          <button className="cut plus" title={words.add} aria-label={words.add} onClick={() => setIsAdding(true)}><svg viewBox="0 0 28 28" aria-hidden><path d="M14 5v18M5 14h18" /></svg></button>
-        </div>
+        {tab === 'garden' && (
+          <div className="top-buttons">
+            <a className="help" href="#/welcome" title={words.help} aria-label={words.help}>?</a>
+            <button className="cut plus" title={words.add} aria-label={words.add} onClick={() => setIsAdding(true)}><svg viewBox="0 0 28 28" aria-hidden><path d="M14 5v18M5 14h18" /></svg></button>
+          </div>
+        )}
       </header>
       <main>
         {problem && <p role="alert" className="problem">{words.problem} {problem} <button className="inline" onClick={dismissProblem}>OK</button></p>}
