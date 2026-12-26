@@ -195,7 +195,7 @@ export function Plan() {
         </div>
         <p role="status" className="sr">{landed}</p>
         {note && <p role="alert" className="small">{note}</p>}
-        <Eaters />
+        <Eaters recipes={weekRecipes} />
         {toList.length > 0 && (
           <button className="cut to-list" onClick={() => change((b) => listPlanned(b, toList))}>
             <svg viewBox="0 0 28 28" aria-hidden><path d="M4 12h20l-2.4 11.5H6.4zM9 12l4-7.5M19 12l-4-7.5M14 14.6v6.4M10.8 17.8h6.4" /></svg>

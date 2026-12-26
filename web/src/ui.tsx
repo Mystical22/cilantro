@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { findRecipe, rankOf, saveRecipe, timesPlanned } from './core/book'
-import { addToGroceries } from './core/groceries'
+import { addToGroceries, moreEaters } from './core/groceries'
 import { missing } from './core/pantry'
 import { facts, vibes, type Recipe, type Vibe } from './core/recipe'
 import { DishPicture } from './pictures'
@@ -122,9 +122,9 @@ export function BasketButton({ recipe }: { recipe: Recipe }) {
     : <button className="corner-button" data-tip={tip} aria-label={`${tip}: ${recipe.title}`} onClick={() => change((b) => addToGroceries(b, recipe.id))}>{basket}</button>
 }
 
-/** How many people the plan feeds. */
-export function Eaters() {
-  const { eaters } = useStore().book
+/** How many people these dishes are for. */
+export function Eaters({ recipes }: { recipes: Recipe[] }) {
+  const { book } = useStore(), { eaters } = book
   const set = (n: number) => change((b) => ({ ...b, eaters: n }))
   return (
     <div className="eaters" role="group" aria-label="Cooking for">
@@ -132,6 +132,7 @@ export function Eaters() {
       <button className="quiet" aria-label="One less" disabled={eaters === 1} onClick={() => set(eaters - 1)}>−</button>
       <span aria-live="polite">{eaters}</span>
       <button className="quiet" aria-label="One more" disabled={eaters === 20} onClick={() => set(eaters + 1)}>+</button>
+      <small role="status">{moreEaters(book, recipes.filter((r) => r.ingredients.length))}</small>
     </div>
   )
 }

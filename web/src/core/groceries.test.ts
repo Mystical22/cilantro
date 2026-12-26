@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as b from './book'
-import { addOwn, addToGroceries, clearGroceries, keepUp, listPlanned, notListed, ownItems, restoreGroceries, servingsListed, setServings, toggleDish } from './groceries'
+import { addOwn, addToGroceries, clearGroceries, keepUp, listPlanned, moreEaters, notListed, ownItems, restoreGroceries, servingsListed, setServings, toggleDish } from './groceries'
 import { mergeBooks } from './merge'
 import { newRecipe } from './recipe'
 
@@ -54,7 +54,9 @@ test('servings are counted by hand and with the plan', () => {
   // The plan adds to it, and taking the meal off again leaves what was added by hand.
   const planned = step(book, plan('2099-01-01'))
   expect(count(planned)).toBe(2)
-  expect(count(step(planned, (x) => ({ ...x, eaters: 3 })))).toBe(4)
+  // Servings are per person, and the ingredients grow with everyone who's eating.
+  const forFive = step(planned, (x) => ({ ...x, eaters: 5 }))
+  expect([count(forFive), list(forFive)]).toEqual([2, ['yogurt 1000 g']])
   expect(count(step(planned, (x) => b.removeFromPlan(x, x.plan.map((p) => p.id))))).toBe(1)
   // Fewer than planned.
   const fewer = step(step(step(b.saveRecipe(start, bars), plan('2099-01-01')), plan('2099-01-02')), (x) => setServings(x, 'bars', 1))
@@ -108,4 +110,21 @@ test('a planned week goes on the list when asked', () => {
   const old = JSON.parse(JSON.stringify(book)); old.plan.forEach((p: any) => { delete p.isListed })
   expect(b.readBook(old).plan.map((p) => p.isListed)).toEqual([true, true, false, false, false])
   expect(b.readBook(JSON.parse(JSON.stringify(book)))).toEqual(book)
+})
+
+test('cooking for more people says what it does', () => {
+  const bars = newRecipe({ id: 'bars', title: 'Bars', makes: 8, ingredients: ['500g yogurt'] })
+  const step = (book: b.Book, edit: (book: b.Book) => b.Book) => keepUp(book, edit(book))
+  const says = (book: b.Book, ...ids: string[]) => moreEaters(book, ids.map((id) => b.findRecipe(book, id)!))
+  let book = setServings(setServings(b.saveRecipe(start, bars), 'soup', 1), 'bars', 1)
+  expect(says(book, 'soup', 'bars')).toBe('')
+  book = step(book, (x) => ({ ...x, eaters: 2 }))
+  expect(list(book)).toEqual(['onion 2', 'carrots 4', 'yogurt 500 g'])
+  expect(says(book, 'soup')).toBe('Ingredients doubled.')
+  expect(says(book)).toBe('Ingredients doubled.')
+  expect(says(book, 'soup', 'bars')).toBe('Ingredients doubled. Bars only needs one batch.')
+  expect(says(book, 'bars')).toBe('Bars only needs one batch.')
+  expect(says({ ...book, eaters: 3 }, 'soup')).toBe('Ingredients tripled.')
+  expect(says({ ...book, eaters: 4 }, 'soup')).toBe('Ingredients times 4.')
+  expect(list(step(book, (x) => ({ ...x, eaters: 1 })))).toEqual(['onion 1', 'carrots 2', 'yogurt 500 g'])
 })

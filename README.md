@@ -86,7 +86,7 @@ The diary shows how a week's or a month's food splits into groups, as a cilantro
 
 ## Servings and groceries
 
-A recipe can say how many servings it makes. A dish planned for Friday and Saturday is one batch if one batch is enough, times the number of people you're cooking for. Without servings, every planned day counts as a new batch. In the grocery run, − and + set how many servings of each dish to shop for, on top of what's planned. A button under the week puts its dishes on the list, one serving a meal, and taking a dish off the plan takes it off the list too (`web/src/core/groceries.ts`).
+A recipe can say how many servings it makes. A dish planned for Friday and Saturday is one batch if one batch is enough, times the number of people you're cooking for. Without servings, every planned day counts as a new batch. In the grocery run, − and + set how many servings of each dish to shop for per person, on top of what's planned. A button under the week puts its dishes on the list, one serving a meal, and taking a dish off the plan takes it off the list too (`web/src/core/groceries.ts`).
 
 Half and Double change the amounts everywhere, but the recipe keeps its own (`web/src/core/scale.ts`). Amounts inside the steps aren't touched.
 

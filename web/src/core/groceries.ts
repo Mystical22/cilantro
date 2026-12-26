@@ -5,14 +5,13 @@ import { sized } from './scale'
 import { pantryNames } from './pantry'
 import { aisleOf, joinLists, parseAmount, shoppingList, neat, type GroceryItem } from './shopping'
 
-/** The servings needed for the planned meals that are on the list. If a recipe doesn't say how many it makes, every meal is one. */
-const servingsPlanned = (book: Book, recipe: Recipe) =>
-  stillPlanned(book, recipe.id).filter((p) => p.isListed).length * (recipe.makes ? book.eaters : 1)
+/** Servings for one person: a planned meal that's on the list is one. */
+const servingsPlanned = (book: Book, recipe: Recipe) => stillPlanned(book, recipe.id).filter((p) => p.isListed).length
 
 /** How many times to make a recipe. Without its servings, every one is a new batch. */
 const batchesFor = (recipe: Recipe, servings: number) => Math.ceil(servings / (sized(recipe).makes ?? 1))
 
-/** How many servings of a dish the list is for: what's planned, and what was added by hand. */
+/** How many servings of a dish the list is for, per person: what's planned, and what was added by hand. */
 export function servingsListed(book: Book, recipe: Recipe): number {
   if (!book.shopFor.includes(recipe.id)) return 0
   const planned = servingsPlanned(book, recipe), extra = book.extraServings[recipe.id]
@@ -21,7 +20,19 @@ export function servingsListed(book: Book, recipe: Recipe): number {
   return Math.max(1, planned + (extra ?? 0))
 }
 
-export const batchesListed = (book: Book, recipe: Recipe) => batchesFor(recipe, servingsListed(book, recipe))
+export const batchesListed = (book: Book, recipe: Recipe) => batchesFor(recipe, servingsListed(book, recipe) * book.eaters)
+
+/** What cooking for more people does to the ingredients of these dishes. A big batch may already be enough for everyone. */
+export function moreEaters(book: Book, recipes: Recipe[]): string {
+  if (book.eaters < 2) return ''
+  const fewer = recipes.flatMap((recipe) => {
+    const servings = servingsListed(book, recipe) || stillPlanned(book, recipe.id).length
+    const batches = batchesFor(recipe, servings * book.eaters)
+    return batches < batchesFor(recipe, servings) * book.eaters ? [`${recipe.title} only needs ${batches === 1 ? 'one batch' : `${batches} batches`}.`] : []
+  })
+  const times = ({ 2: 'doubled', 3: 'tripled' } as Record<number, string>)[book.eaters] ?? `times ${book.eaters}`
+  return [...(fewer.length && fewer.length === recipes.length ? [] : [`Ingredients ${times}.`]), ...fewer].join(' ')
+}
 
 const toBuy = (book: Book, recipe: Recipe) => Array<Recipe>(batchesListed(book, recipe)).fill(sized(recipe))
 

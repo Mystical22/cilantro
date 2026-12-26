@@ -121,7 +121,7 @@ export function Groceries() {
       <h1>{words.shopTitle}</h1>
       {!recipes.length && <p className="empty">Add ingredients to your recipes first.</p>}
       {recipes.length > 0 && <Picker recipes={recipes} chosen={chosen} onRemove={toggle} />}
-      {recipes.length > 0 && <Eaters />}
+      {recipes.length > 0 && <Eaters recipes={picked} />}
       <AskServings recipes={picked} />
       {match && (
         <p>{match.recipe.title} {match.extra.length ? `only needs ${match.extra.join(' and ')} on top` : 'needs nothing extra'}. <button className="inline" onClick={() => toggle(match.recipe.id)}>Add it too</button></p>
