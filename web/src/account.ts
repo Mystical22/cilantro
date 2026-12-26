@@ -136,7 +136,7 @@ export function sync(): Promise<void> {
     const who = uid
     if (!who || isDeleting) return
     if (!navigator.onLine) return tell({ sync: 'waiting', problem: '' })
-    tell({ sync: 'saving' })
+    if (!same(lastMet()?.book ?? emptyBook(), currentBook())) tell({ sync: 'saving' })
     try {
       const c = await prepare()
       const work = async () => {
@@ -184,6 +184,8 @@ if (hasAccounts) {
   onEdit(later)
   const isVisible = () => document.visibilityState === 'visible'
   addEventListener('online', () => { if (uid) sync() })
+  // Picks up what changed on other devices while this one is just sitting open.
+  setInterval(() => { if (uid && isVisible()) sync() }, 20_000)
   // Comes back with what changed elsewhere, and leaves with everything saved.
   document.addEventListener('visibilitychange', () => { if (uid && (isVisible() || !same(lastMet()?.book ?? emptyBook(), currentBook()))) sync() })
   if (localStorage.getItem(signedInKey)) {
