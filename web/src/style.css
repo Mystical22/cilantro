@@ -187,6 +187,7 @@ dialog:focus { outline: none; }
 .steps li::before { content: counter(step) '.'; font: 1.7rem/1 var(--serif); }
 .notes { white-space: pre-line; font: 1.3rem/1.4 var(--serif); max-width: 60ch; }
 .end { display: grid; justify-items: center; gap: 8px; }
+.undo { align-items: center; min-height: 44px; }
 
 .sniff { display: grid; justify-items: center; gap: 18px; padding-top: 12px; }
 .sniff button { display: grid; justify-items: center; gap: 10px; width: 100%; padding: 18px; font: 1.6rem/1.15 var(--serif); letter-spacing: -0.02em; background: var(--white); clip-path: var(--cut); }
@@ -227,6 +228,14 @@ dialog:focus { outline: none; }
 .schedule .switch > * { text-transform: capitalize; }
 .stepper { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center; text-align: center; gap: 12px; }
 .stepper .cut { font-size: 1.5rem; padding: 0; }
+.sizes { max-width: 420px; }
+.sizes + .small { margin-top: 10px; }
+.sizes ~ ul { margin-top: 24px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
+.eaters { display: flex; align-items: center; gap: 4px; }
+.eaters .quiet { width: 44px; justify-content: center; font-size: 1.4rem; text-decoration: none; }
+.ask { flex-direction: row; flex-wrap: wrap; align-items: end; gap: 14px; }
+.ask label { flex: 1 1 260px; max-width: 440px; }
 .picker { display: grid; gap: 14px; }
 .picker legend { font-size: 1.0625rem; }
 .picker summary { display: flex; align-items: center; gap: 12px; min-height: 58px; border-top: 1px solid var(--rule); cursor: pointer; list-style: none; }

@@ -14,14 +14,15 @@ export interface Amount {
   name: string
 }
 
-const units: Record<string, string> = {
+export const units: Record<string, string> = {
   g: 'g', gram: 'g', grams: 'g', kg: 'kg', ml: 'ml', l: 'l', oz: 'oz', lb: 'lb', lbs: 'lb', pound: 'lb', pounds: 'lb',
   cup: 'cup', cups: 'cup', tbsp: 'tbsp', tablespoon: 'tbsp', tablespoons: 'tbsp', tsp: 'tsp', teaspoon: 'tsp', teaspoons: 'tsp',
   clove: 'clove', cloves: 'clove', can: 'can', cans: 'can', pack: 'pack', packs: 'pack', bunch: 'bunch', slice: 'slice', slices: 'slice',
 }
-const fractions: Record<string, number> = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3 }
+const fractions: Record<string, number> = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 1 / 8, '⅜': 3 / 8, '⅝': 5 / 8, '⅞': 7 / 8, '⅙': 1 / 6, '⅚': 5 / 6 }
 
-function valueOf(text: string): number | null {
+export function valueOf(text: string): number | null {
+  if (text in fractions) return fractions[text]
   if (/^\d*\.?\d+$/.test(text)) return Number(text)
   const [, top, bottom] = text.match(/^(\d+)\/(\d+)$/) ?? []
   return Number(bottom) ? Number(top) / Number(bottom) : null
@@ -35,7 +36,7 @@ export function parseAmount(ingredient: string): Amount {
     // "onion, finely chopped (optional)" is still just an onion at the shop.
     .replace(/\(.*?\)/g, ' ')
     .replace(/(\p{L}),.*$/u, '$1')
-    .replace(/[½¼¾⅓⅔]/g, (sign) => ` ${fractions[sign]} `)
+    .replace(/[½¼¾⅓⅔⅛⅜⅝⅞⅙⅚]/g, (sign) => ` ${fractions[sign]} `)
     .replace(/(\d)(\p{L})/gu, '$1 $2')
     .split(/\s+/)
     .filter(Boolean)
@@ -54,9 +55,10 @@ export function parseAmount(ingredient: string): Amount {
 const keyOf = (name: string) => [...words(name)].sort().join(' ')
 
 /** 0.33 reads better as 1/3. */
-function neat(n: number): string {
+export function neat(n: number, unit = ''): string {
+  if (['g', 'kg', 'ml', 'l'].includes(unit)) return String(Math.round(n * 100) / 100)
   const whole = Math.floor(n + 0.01)
-  const part = ['1/4', '1/3', '1/2', '2/3', '3/4'].find((f) => Math.abs(valueOf(f)! - (n - whole)) < 0.01)
+  const part = ['1/8', '1/6', '1/4', '1/3', '3/8', '1/2', '5/8', '2/3', '3/4', '5/6', '7/8'].find((f) => Math.abs(valueOf(f)! - (n - whole)) < 0.01)
   return part ? `${whole || ''} ${part}`.trim() : String(Math.round(n * 100) / 100)
 }
 
@@ -64,7 +66,7 @@ function neat(n: number): string {
 function total(amounts: Amount[]): string {
   const sums = new Map<string, number>()
   for (const { number, unit } of amounts) if (number !== null) sums.set(unit, (sums.get(unit) ?? 0) + number)
-  return [...sums].map(([unit, n]) => `${neat(n)} ${unit}`.trim()).join(' + ')
+  return [...sums].map(([unit, n]) => `${neat(n, unit)} ${unit}`.trim()).join(' + ')
 }
 
 /** Puts two lists together, adding up what's on both. */

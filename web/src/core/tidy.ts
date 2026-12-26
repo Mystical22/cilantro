@@ -36,6 +36,15 @@ export function minutesIn(text: string): number | null {
   return minutes > 0 && minutes <= 1440 ? minutes : null
 }
 
+const serves = /\b(?:serves|servings?|yields?|makes|portions?)\s*:?\s*(?:about\s+)?(\d+)(?!\d|\s*(?:cookies|truffles|balls|bites|dumplings|cups?|ml|g|oz|min))|\b(\d+)\s+(?:servings|portions)\b/i
+const onlyServes = /^\W*(?:(?:serves|servings?|yields?|makes|portions?)\s*:?\s*(?:about\s+)?\d+(?:\s*(?:-|–|to)\s*\d+)?(?:\s+(?:people|servings|portions))?|\d+\s+(?:servings|portions))\W*$/i
+
+/** Small things like cookies are left out, because one of them isn't a serving. */
+export function servingsIn(text: string): number | null {
+  const said = text.match(serves), n = Number(said?.[1] ?? said?.[2])
+  return n > 0 && n <= 100 ? n : null
+}
+
 export const vibesIn = (text: string): Vibe[] => vibes.filter((v) => new RegExp(`\\b${v}s?\\b`, 'i').test(text))
 
 /** Pulls "200g spaghetti" and "3 tbsp butter" out of spoken sentences. */
@@ -53,7 +62,7 @@ function spokenIngredients(text: string): string[] {
 /** A title found elsewhere, like the name of the video, wins over a guess from the text. */
 export function tidy(pasted: string, title = ''): Recipe {
   const link = webLink(pasted.match(/https?:\/\/\S+/)?.[0] ?? '')
-  const recipe = newRecipe({ title, link, source: sourceOf(link), minutes: minutesIn(pasted), vibes: vibesIn(pasted) })
+  const recipe = newRecipe({ title, link, source: sourceOf(link), minutes: minutesIn(pasted), makes: servingsIn(pasted), vibes: vibesIn(pasted) })
   if (isTranscript(pasted)) return { ...recipe, ...readTranscript(pasted), shelf: 'wantToTry' }
   const lines = entries(pasted.replace(/https?:\/\/\S+/g, ' ').replace(/(^|\s)#[\p{L}\p{N}_]+/gu, ' ')
     .replace(/(\d)\uFE0F?\u20E3/g, '$1. '))
@@ -61,7 +70,7 @@ export function tidy(pasted: string, title = ''): Recipe {
   let section: 'start' | 'ingredients' | 'steps' | 'notes' = 'start'
   const notes: string[] = []
   for (const line of lines) {
-    if (chatter.some((c) => c.test(line))) continue
+    if (onlyServes.test(line) || chatter.some((c) => c.test(line))) continue
     if (ingredientHeading.test(line)) { section = 'ingredients'; continue }
     if (stepHeading.test(line)) { section = 'steps'; continue }
     if (noteHeading.test(line)) { section = 'notes'; continue }

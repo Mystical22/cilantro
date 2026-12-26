@@ -6,10 +6,11 @@ import { missing } from './pantry'
 import { bannerDrawings, drawingOf, drawingOfDish } from './pictures'
 import { kindOf, paintDish } from '../paint/dish'
 import { fillWeek, planWeek } from './plan'
-import { addToGroceries, shopFor } from './groceries'
+import { addToGroceries, batchesPlanned, keepUp, shopFor } from './groceries'
 import { answer, opponent, startRanking } from './ranker'
 import { newRecipe, shareText, webLink, videoIdIn } from './recipe'
 import { aisleOf, goesWell, parseAmount, sharedIn, shoppingList } from './shopping'
+import { scaleIngredient } from './scale'
 import { sampleBook, withoutSamples } from '../samples'
 import { tidy } from './tidy'
 
@@ -182,7 +183,7 @@ test('grocery names drop prep notes and amounts read well', () => {
   const a = newRecipe({ title: 'A', ingredients: ['24 oz silken tofu, drained (about two packs)', '⅓ cup pure maple syrup', '2 tbsp smooth peanut butter'] })
   const c = newRecipe({ title: 'B', ingredients: ['1 1/2 cups maple syrup', '1/2 cup peanut butter', '6.3 oz chocolate'] })
   expect(shoppingList([a, c], '').map((i) => `${i.name}: ${i.amount}`)).toEqual([
-    'silken tofu: 24 oz', 'pure maple syrup: 1.83 cup', 'smooth peanut butter: 2 tbsp + 1/2 cup', 'chocolate: 6.3 oz',
+    'silken tofu: 24 oz', 'pure maple syrup: 1 5/6 cup', 'smooth peanut butter: 2 tbsp + 1/2 cup', 'chocolate: 6.3 oz',
   ])
 })
 
@@ -333,4 +334,60 @@ test('a transcript with punctuation works, and chapters are not a transcript', (
   expect(tidy('0:00 start by pressing one block of tofu\n0:02 then add a quarter cup of soy sauce\n0:04 fry it\n0:06 and eat').ingredients).toEqual(['1 block tofu', '1/4 cup soy sauce'])
   expect(r.steps).toEqual(['Whisk them with 1 tbsp soy sauce', 'Steam it for 10 minutes'])
   expect(tidy('Soup\n0:00 Intro\n0:10 Chop\n0:20 Boil\n0:30 Eat\nIngredients:\n2 carrots').ingredients).toEqual(['2 carrots'])
+})
+
+test('amounts can be halved and doubled', () => {
+  const both = (text: string) => [scaleIngredient(text, 0.5), scaleIngredient(text, 2)]
+  expect(both('1/2 cup milk')).toEqual(['1/4 cup milk', '1 cup milk'])
+  expect(both('1 1/2 cups flour (180 g)')).toEqual(['3/4 cup flour (90 g)', '3 cups flour (360 g)'])
+  expect(both('⅓ cup pure maple syrup')).toEqual(['1/6 cup pure maple syrup', '2/3 cup pure maple syrup'])
+  expect(both('200g noodles')).toEqual(['100g noodles', '400g noodles'])
+  expect(both('125g butter')).toEqual(['62.5g butter', '250g butter'])
+  expect(both('2 eggs')).toEqual(['1 egg', '4 eggs'])
+  expect(both('2 egg yolks')).toEqual(['1 egg yolks', '4 egg yolks'])
+  expect(both('2-3 cloves garlic')).toEqual(['1-1 1/2 cloves garlic', '4-6 cloves garlic'])
+  expect(both('1 can (400 g) chickpeas')).toEqual(['1/2 can (400 g) chickpeas', '2 cans (400 g) chickpeas'])
+  expect(both('~1.5 cup chickpeas')).toEqual(['~3/4 cup chickpeas', '~3 cups chickpeas'])
+  expect(both('24 oz silken tofu, drained (approx. 600 g, about two 12-oz packs)')[1]).toBe('48 oz silken tofu, drained (approx. 1200 g, about 4 12-oz packs)')
+  expect(both('1 cup + 2 tbsp sugar')).toEqual(['1/2 cup + 1 tbsp sugar', '2 cups + 4 tbsp sugar'])
+  expect(both('butter 200g')).toEqual(['butter 100g', 'butter 400g'])
+  expect(both('1,000 g flour')).toEqual(['500 g flour', '2000 g flour'])
+  for (const same of ['salt to taste', 'cinnamon', '70% dark chocolate', '5-spice powder', '00 flour']) expect(both(same)).toEqual([same, same])
+})
+
+test('the grocery list counts servings and keeps up with the plan', () => {
+  const bars = newRecipe({ title: 'Baked yogurt bars', makes: 8, ingredients: ['500g yogurt', '2 eggs'] })
+  const day = today(), on = (n: number) => ({ day: addDays(day, n), slot: 'breakfast' as const, recipeId: bars.id })
+  const step = (book: b.Book, edit: (book: b.Book) => b.Book) => keepUp(book, edit(book))
+  const amounts = (book: b.Book) => book.groceries.map((g) => g.amount)
+  let book = step(bookOf(bars), (x) => b.addToPlan(x, [on(1)]))
+  expect(amounts(book)).toEqual(['500 g', '2'])
+  book = { ...book, groceries: book.groceries.map((g) => ({ ...g, isInCart: true })) }
+  book = step(book, (x) => b.addToPlan(x, [on(2)]))
+  expect(amounts(book)).toEqual(['500 g', '2'])
+  expect(book.groceries.every((g) => g.isInCart)).toBe(true)
+  expect(amounts(step(book, (x) => ({ ...x, eaters: 5 })))).toEqual(['1000 g', '4'])
+  const halved = step(book, (x) => b.saveRecipe(x, { ...bars, size: 0.5 }))
+  expect(amounts(halved)).toEqual(['250 g', '1'])
+  expect(amounts(step(halved, (x) => ({ ...x, eaters: 3 })))).toEqual(['500 g', '2'])
+  expect(batchesPlanned(b.saveRecipe(book, { ...bars, makes: null }), { ...bars, makes: null })).toBe(2)
+  book = step(book, (x) => b.removeFromPlan(x, x.plan.map((p) => p.id)))
+  expect(book.shopFor).toEqual([])
+  expect(book.groceries).toEqual([])
+})
+
+test('servings and size are kept, and older books get the defaults', () => {
+  const read = b.readBook({ recipes: [{ title: 'Old' }, { title: 'New', makes: 8, size: 2 }, { title: 'Odd', makes: -1, size: 9 }] })
+  expect(read.recipes.map((r) => [r.makes, r.size])).toEqual([[null, 1], [8, 2], [null, 1]])
+  expect(read.eaters).toBe(1)
+  expect(tidy('Yogurt bars\nServes 8\nIngredients\n2 eggs\nSteps\nBake')).toMatchObject({ title: 'Yogurt bars', makes: 8, ingredients: ['2 eggs'], steps: ['Bake'], notes: '' })
+  expect(tidy('Cookies\nMakes 24 cookies\nIngredients (serves 4):\n2 eggs').makes).toBe(4)
+})
+
+test('marking as cooked can be undone', () => {
+  const cod = newRecipe({ title: 'Cod', shelf: 'wantToTry' }), eggs = newRecipe({ title: 'Eggs', cookedOn: ['2026-01-01'] })
+  const start = b.place(bookOf(cod, eggs), eggs.id, 0)
+  const first = b.place(b.markCooked(start, cod.id), cod.id, 0)
+  expect(b.undoCooked(first, cod.id, { shelf: 'wantToTry', wasRanked: false })).toEqual(start)
+  expect(b.undoCooked(b.markCooked(start, eggs.id), eggs.id, { shelf: 'mine', wasRanked: true })).toEqual(start)
 })

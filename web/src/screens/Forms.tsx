@@ -12,6 +12,7 @@ export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: 
   const [ingredients, setIngredients] = useState(recipe.ingredients.join('\n'))
   const [steps, setSteps] = useState(recipe.steps.join('\n'))
   const [minutes, setMinutes] = useState(recipe.minutes?.toString() ?? '')
+  const [makes, setMakes] = useState(recipe.makes?.toString() ?? '')
   const [link, setLink] = useState(recipe.link)
   const [problem, setProblem] = useState('')
   const set = (fields: Partial<Recipe>) => setDraft({ ...draft, ...fields })
@@ -26,6 +27,7 @@ export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: 
       ...draft,
       title: draft.title.trim(),
       minutes: Number(minutes) > 0 ? Math.round(Number(minutes)) : null,
+      makes: Number(makes) > 0 ? Number(makes) : null,
       ingredients: entries(ingredients),
       steps: entries(steps),
       notes: draft.notes.trim(),
@@ -50,8 +52,12 @@ export function RecipeForm({ recipe, title, onClose }: { recipe: Recipe; title: 
           </div>
         </fieldset>
         <fieldset><legend>Vibe</legend><VibePicker value={draft.vibes} onChange={(vibes) => set({ vibes })} /></fieldset>
-        <label>Minutes<input inputMode="numeric" className="short" value={minutes} placeholder="30"
-          onChange={(e) => setMinutes(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
+        <div className="two">
+          <label>Minutes<input inputMode="numeric" value={minutes} placeholder="30"
+            onChange={(e) => setMinutes(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
+          <label>Servings it makes<input inputMode="numeric" value={makes} placeholder="4"
+            onChange={(e) => setMakes(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
+        </div>
         <label>Ingredients, one per line<textarea rows={6} value={ingredients} onChange={(e) => setIngredients(e.target.value)} /></label>
         <label>Steps, one per line<textarea rows={6} value={steps} onChange={(e) => setSteps(e.target.value)} /></label>
         <label>Notes<textarea rows={3} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
@@ -85,6 +91,7 @@ export function TidyForm({ into, start = '', onClose }: { into?: Recipe; start?:
       ...into,
       title: isPlaceholder && found.title ? found.title : into.title,
       minutes: found.minutes ?? into.minutes,
+      makes: found.makes ?? into.makes,
       vibes: found.vibes.length ? found.vibes : into.vibes,
       ingredients: found.ingredients,
       steps: found.steps,

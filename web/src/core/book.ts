@@ -1,5 +1,6 @@
 import { today } from './days'
 import { newId, newRecipe, vibes, webLink, type Recipe, type Shelf } from './recipe'
+import { sizes } from './scale'
 import type { GroceryItem } from './shopping'
 
 export interface Meal {
@@ -34,10 +35,12 @@ export interface Book {
   shopFor: string[]
   /** What's at home, in the user's own words. */
   pantry: string
+  /** How many people a planned meal feeds. */
+  eaters: number
 }
 
 export const emptyBook = (): Book => ({
-  recipes: [], ranking: [], meals: [], plan: [], groceries: [], shopFor: [], pantry: '',
+  recipes: [], ranking: [], meals: [], plan: [], groceries: [], shopFor: [], pantry: '', eaters: 1,
 })
 
 export const findRecipe = (book: Book, id: string | null) => book.recipes.find((r) => r.id === id)
@@ -75,6 +78,15 @@ export const markCooked = (book: Book, id: string, day = today()): Book => ({
   ...book,
   recipes: book.recipes.map((r) => (r.id === id ? { ...r, shelf: 'mine', cookedOn: [...r.cookedOn, day] } : r)),
 })
+
+/** Takes back the last time it was marked as cooked, and a place in the ranking it got from that. */
+export function undoCooked(book: Book, id: string, before: { shelf: Shelf; wasRanked: boolean }): Book {
+  return {
+    ...book,
+    recipes: book.recipes.map((r) => (r.id === id ? { ...r, shelf: before.shelf, cookedOn: r.cookedOn.slice(0, -1) } : r)),
+    ranking: before.wasRanked ? book.ranking : book.ranking.filter((r) => r !== id),
+  }
+}
 
 export function place(book: Book, id: string, position: number): Book {
   if (!findRecipe(book, id)) return book
@@ -158,6 +170,8 @@ export function readBook(data: any): Book {
       title: r.title,
       shelf: r.shelf === 'wantToTry' ? 'wantToTry' : 'mine',
       minutes: Number.isFinite(r.minutes) && r.minutes > 0 ? r.minutes : null,
+      makes: Number.isFinite(r.makes) && r.makes > 0 ? r.makes : null,
+      size: sizes.find((s) => s === r.size) ?? 1,
       vibes: vibes.filter((v) => list(r.vibes).includes(v)),
       ingredients: strings(r.ingredients),
       steps: strings(r.steps),
@@ -187,5 +201,6 @@ export function readBook(data: any): Book {
     })),
     shopFor: strings(data.shopFor).filter((id) => known.has(id)),
     pantry: text(data.pantry),
+    eaters: Number.isInteger(data.eaters) && data.eaters > 0 ? data.eaters : 1,
   }
 }

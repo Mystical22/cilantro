@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { readBook, type Book } from './core/book'
 import { today } from './core/days'
+import { keepUp } from './core/groceries'
 import { clearPhotos, loadPhoto, savePhoto } from './photos'
 import { sampleBook } from './samples'
 
@@ -41,7 +42,7 @@ function announce() {
 }
 
 export function change(edit: (book: Book) => Book) {
-  book = edit(book)
+  book = keepUp(book, edit(book))
   try {
     localStorage.setItem(key, JSON.stringify(book))
     problem = ''

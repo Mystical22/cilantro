@@ -1,3 +1,6 @@
+import type { Size } from './scale'
+import { neat } from './shopping'
+
 export const vibes = ['breakfast', 'lunch', 'dinner', 'dessert', 'snack', 'drink'] as const
 export type Vibe = (typeof vibes)[number]
 export type Shelf = 'mine' | 'wantToTry'
@@ -8,6 +11,10 @@ export interface Recipe {
   title: string
   shelf: Shelf
   minutes: number | null
+  /** How many servings it makes, as written. */
+  makes: number | null
+  /** 0.5 when it's halved, 2 when it's doubled. */
+  size: Size
   vibes: Vibe[]
   ingredients: string[]
   steps: string[]
@@ -29,6 +36,8 @@ export const newRecipe = (fields: Partial<Recipe> = {}): Recipe => ({
   title: '',
   shelf: 'mine',
   minutes: null,
+  makes: null,
+  size: 1,
   vibes: [],
   ingredients: [],
   steps: [],
@@ -75,7 +84,7 @@ export function videoIdIn(link: string): string {
 }
 
 export const facts = (r: Recipe) =>
-  [r.vibes.join(' or '), r.minutes ? `${r.minutes} min` : ''].filter(Boolean).join(', ')
+  [r.vibes.join(' or '), r.minutes ? `${r.minutes} min` : '', r.makes ? `makes ${neat(r.makes * r.size)}` : ''].filter(Boolean).join(', ')
 
 /** Plain text version for sending to a friend. */
 export const shareText = (r: Recipe) =>

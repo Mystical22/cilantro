@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { timesPlanned } from '../core/book'
-import { shopFor } from '../core/groceries'
+import { batchesPlanned, shopFor } from '../core/groceries'
 import { missing } from '../core/pantry'
 import { vibes, type Recipe } from '../core/recipe'
 import { aisles, goesWell, sharedIn, shoppingList } from '../core/shopping'
@@ -9,7 +9,7 @@ import { DishPicture, Drawing, IngredientDrawing } from '../pictures'
 import { Pile } from '../Pile'
 import { sendText } from '../card'
 import { change, useStore } from '../store'
-import { Back, RecipeRow, useTask } from '../ui'
+import { AskServings, Eaters, Back, RecipeRow, useTask } from '../ui'
 import { listed, words } from '../words'
 
 export function Kitchen() {
@@ -101,6 +101,8 @@ export function Groceries() {
       <h1>{words.shopTitle}</h1>
       {!recipes.length && <p className="empty">Add ingredients to your recipes first.</p>}
       {recipes.length > 0 && <Picker recipes={recipes} chosen={chosen} onToggle={toggle} />}
+      {recipes.length > 0 && <Eaters />}
+      <AskServings recipes={picked} />
       {shared.length > 0 && <p>Buy once: {listed(shared)}.</p>}
       {match && (
         <p>{match.recipe.title} {match.extra.length ? `only needs ${match.extra.join(' and ')} on top` : 'needs nothing extra'}. <button className="inline" onClick={() => toggle(match.recipe.id)}>Add it too</button></p>
@@ -182,12 +184,12 @@ function Picker({ recipes, chosen, onToggle }: { recipes: Recipe[]; chosen: Set<
             <summary><h2>{type}</h2><span className="small">{count ? `${count} of ${list.length} chosen` : list.length}</span></summary>
             <div className="picks">
               {list.map((r) => {
-                const times = timesPlanned(book, r.id)
+                const times = timesPlanned(book, r.id), batches = batchesPlanned(book, r)
                 return (
                   <label key={r.id} className="tick">
                     <input type="checkbox" checked={chosen.has(r.id)} onChange={() => onToggle(r.id)} />
                     <DishPicture title={r.title} recipeId={r.id} />
-                    <span>{r.title}{times > 1 && `, planned ${times}x`}</span>
+                    <span>{r.title}{times > 0 && r.makes && `, planned ${times}x, ${batches === 1 ? 'one batch' : `${batches} batches`}`}{times > 1 && !r.makes && `, planned ${times}x`}</span>
                   </label>
                 )
               })}

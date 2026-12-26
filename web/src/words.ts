@@ -18,9 +18,9 @@ export const words = {
   credit: 'inspired by @jn3yni and pinterest',
   aboutAgain: 'What can Cilantro do?',
 
-  garden: 'Garden',
-  kitchen: 'Kitchen',
-  harvest: 'Harvest',
+  garden: 'Recipe Garden',
+  kitchen: 'Chop & Shop',
+  harvest: 'Meal Harvest',
 
   mine: 'My recipes',
   wantToTry: 'Want to try',
@@ -48,6 +48,8 @@ export const words = {
   onlyTitle: "Got the name. For the recipe, open the video and copy its description. If it's only spoken, copy the transcript instead: on a computer, it's under the description, at “Show transcript”.",
   notWritten: "The recipe isn't written in the video's description. Copy the transcript instead: on a computer, it's under the description, at “Show transcript”.",
   noVideo: "Couldn't reach that video. Copy its description or transcript and paste it in here.",
+  sizes: { 0.5: 'Half', 1: 'As written', 2: 'Double' },
+  resized: 'Your grocery list follows this size. Steps, cooking times and anything without an amount stay as written.',
   writeUp: 'Write up the recipe',
 
   cooked: 'I cooked a fresh batch',

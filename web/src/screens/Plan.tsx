@@ -7,7 +7,7 @@ import { sharedIn } from '../core/shopping'
 import { useDrag } from '../drag'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
-import { Back } from '../ui'
+import { AskServings, Back, Eaters } from '../ui'
 import { listed, words } from '../words'
 
 /** A recipe picked from the row, or a meal that's already on the plan. */
@@ -32,7 +32,8 @@ export function Plan() {
   const options = book.recipes
     .filter((r) => !wanted || [r.title, ...r.vibes, ...r.ingredients].some((t) => t.toLowerCase().includes(wanted)))
     .sort((a, b) => (spot ? Number(b.vibes.includes(spot.slot)) - Number(a.vibes.includes(spot.slot)) : 0) || a.title.localeCompare(b.title))
-  const shared = sharedIn([...new Set(week.map((p) => p.recipeId))].map((id) => findRecipe(book, id)).filter((r) => r !== undefined))
+  const weekRecipes = [...new Set(week.map((p) => p.recipeId))].map((id) => findRecipe(book, id)).filter((r) => r !== undefined)
+  const shared = sharedIn(weekRecipes)
 
   function put({ recipeId, planId }: Picked, day: string, slot: Slot) {
     change((b) => (planId ? movePlanned(b, planId, day, slot) : addToPlan(b, [{ day, slot, recipeId }])))
@@ -128,8 +129,10 @@ export function Plan() {
           ))}
         </div>
         <p role="status" className="small">{note}</p>
+        <Eaters />
+        <AskServings recipes={weekRecipes} />
         {shared.length > 0 && <p>Used more than once, so prep it together: {listed(shared)}.</p>}
-        {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your Harvest</a> or <a className="inline" href="#/kitchen/groceries">shop for it</a>.</p>}
+        {week.length > 0 && <p>Saved as you go. <a className="inline" href="#/harvest">See it in your {words.harvest}</a> or <a className="inline" href="#/kitchen/groceries">shop for it</a>. Your grocery list keeps up by itself.</p>}
       </section>
 
       <section className="fill">
