@@ -1,5 +1,6 @@
-"""Turns the drawings in draw.js into small pictures in src/art. Needs Google Chrome and Pillow."""
-import concurrent.futures, functools, http.server, pathlib, random, re, subprocess, tempfile, threading
+"""Turns the drawings in draw.js into small pictures in src/art. Needs Google Chrome and Pillow.
+Give it names to redo only those: python3 render.py milk egg"""
+import concurrent.futures, functools, http.server, pathlib, random, re, subprocess, sys, tempfile, threading
 from PIL import Image
 
 here = pathlib.Path(__file__).parent
@@ -15,15 +16,19 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(here.parent)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 names = re.findall(r'^  (\w+): ', (here / 'draw.js').read_text().split('export const art')[1], re.M)
+wanted = sys.argv[1:] or names
+if unknown := set(wanted) - set(names): sys.exit(f"No drawing called {', '.join(sorted(unknown))}")
 
 def render(start):
     group = names[start:start + batch]
+    if not set(group) & set(wanted): return
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([chrome, '--headless=new', f'--user-data-dir={tmp}/profile', '--default-background-color=00000000', '--hide-scrollbars',
                         '--virtual-time-budget=20000', f'--window-size={size * 10},{size * 3}', f'--screenshot={tmp}/sheet.png',
                         f'http://127.0.0.1:{server.server_port}/art/index.html?{start}-{start + batch}'], check=True, stderr=subprocess.DEVNULL)
         sheet = Image.open(f'{tmp}/sheet.png').convert('RGBA')
     for i, name in enumerate(group):
+        if name not in wanted: continue
         x, y = i % 10 * size, i // 10 * size
         cell = sheet.crop((x, y, x + size, y + size))
         cell = cell.crop(cell.getbbox())
@@ -45,4 +50,4 @@ random.seed(3)
 grain = Image.new('RGB', (220, 220))
 grain.putdata([tuple(c + n for c in paper) for n in (random.choice((-5, -2, 0, 0, 0, 1, 3)) for _ in range(220 * 220))])
 grain.save(here.parent / 'src' / 'paper.webp', lossless=True)
-print(len(names), 'pictures')
+print(len(wanted), 'pictures')
