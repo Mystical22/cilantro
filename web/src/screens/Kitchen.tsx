@@ -82,8 +82,10 @@ export function Groceries() {
   const [note, setNote] = useState('')
   const task = useTask()
   const picked = recipes.filter((r) => chosen.has(r.id))
-  /** The aisles that show which dishes their things are for. */
-  const [explained, setExplained] = useState<string[]>([])
+  /** Whether the list says which dishes everything is for. The button sits by the first aisle that has any. */
+  const [isExplained, setIsExplained] = useState(false)
+  const explainer = aisles.find((aisle) => book.groceries.some((g) => g.aisle === aisle && !g.isOwn))
+  const tip = isExplained ? words.hideDishes : words.showDishes
   const inCart = book.groceries.filter((g) => g.isInCart).length
   const match = goesWell(picked, recipes, book.pantry)
   // Dishes on the plan come picked, unless the list was already started.
@@ -133,14 +135,12 @@ export function Groceries() {
             <p className="small">{inCart} of {book.groceries.length} in the basket</p>
           </div>
           <section className="list">
-            {aisles.filter((aisle) => book.groceries.some((g) => g.aisle === aisle)).map((aisle) => {
-              const isExplained = explained.includes(aisle), tip = isExplained ? words.hideDishes : words.showDishes
-              return <div key={aisle}>
+            {aisles.filter((aisle) => book.groceries.some((g) => g.aisle === aisle)).map((aisle) => (
+              <div key={aisle}>
                 <div className="aisle">
                   <h2>{aisle}</h2>
-                  {book.groceries.some((g) => g.aisle === aisle && !g.isOwn) && (
-                    <button className={`corner-button ${isExplained ? 'on' : ''}`} data-tip={tip} aria-label={`${tip}: ${aisle}`} aria-pressed={isExplained}
-                      onClick={() => setExplained(isExplained ? explained.filter((a) => a !== aisle) : [...explained, aisle])}>
+                  {aisle === explainer && (
+                    <button className={`corner-button ${isExplained ? 'on' : ''}`} data-tip={tip} aria-label={tip} aria-expanded={isExplained} onClick={() => setIsExplained(!isExplained)}>
                       <svg viewBox="0 0 28 28" aria-hidden><path d="M7 4h15v20H7z" /><path d="M4.5 8.5h5M4.5 14h5M4.5 19.5h5M13 9.5h5.5M13 14h5.5M13 18.5h3.5" /></svg>
                     </button>
                   )}
@@ -149,12 +149,12 @@ export function Groceries() {
                   <div key={i} className="item"><label className="tick">
                     <input type="checkbox" checked={g.isInCart} onChange={() => tick(i)} />
                     <IngredientDrawing of={g.name} />
-                    <span>{g.name}{isExplained && !g.isOwn && <small>{dishesWith(g.name, picked).join(', ')}</small>}</span><span className="small">{g.amount}</span>
+                    <span>{g.name}{isExplained && !g.isOwn && <> <small>{dishesWith(g.name, picked).join(', ')}</small></>}</span><span className="small">{g.amount}</span>
                   </label>
                   {g.isOwn && <button className="quiet" aria-label={`Remove ${g.name}`} onClick={() => change((b) => removeItem(b, g))}>×</button>}</div>
                 ))}
               </div>
-            })}
+            ))}
           </section>
         </div>
       )}
