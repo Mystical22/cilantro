@@ -41,12 +41,39 @@ function announce() {
   listeners.forEach((listener) => listener())
 }
 
+const editListeners = new Set<() => void>()
+/** Tells when someone changes the book here, but not when an account does. */
+export const onEdit = (listener: () => void) => { editListeners.add(listener) }
+
 export function change(edit: (book: Book) => Book) {
-  book = keepUp(book, edit(book))
+  save(keepUp(book, edit(book)))
+  editListeners.forEach((listener) => listener())
+}
+
+/** Puts a book in place exactly as it is. */
+export function replaceBook(next: Book) {
+  if (JSON.stringify(next) !== JSON.stringify(book)) save(next)
+}
+
+/** The newest book, even if another tab has only just changed it. */
+export function currentBook(): Book {
+  if (!isStored) return book
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved && saved !== JSON.stringify(book)) { book = readBook(JSON.parse(saved)); announce() }
+  } catch { /* The one in memory will do. */ }
+  return book
+}
+
+let isStored = true
+function save(next: Book) {
+  book = next
   try {
     localStorage.setItem(key, JSON.stringify(book))
+    isStored = true
     problem = ''
   } catch {
+    isStored = false
     problem = "That change couldn't be saved. This browser may be out of space or in private mode."
   }
   announce()

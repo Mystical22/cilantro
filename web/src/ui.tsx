@@ -137,31 +137,40 @@ export function Eaters() {
 }
 
 /** Asks how much a dish makes once it's planned for more than one meal, since one batch may be enough. */
-export function AskServings({ recipes }: { recipes: Recipe[] }) {
+/** Asks once how much a recipe makes: when it's planned more than once, or whenever it's `needed`. */
+export function AskServings({ recipes, needed = false }: { recipes: Recipe[]; needed?: boolean }) {
   const { book } = useStore()
-  return recipes.filter((r) => !r.makes && r.ingredients.length && timesPlanned(book, r.id) > 1).map((r) => (
+  return recipes.filter((r) => !r.makes && r.ingredients.length && (needed || timesPlanned(book, r.id) > 1)).map((r) => (
     <form key={r.id} className="ask" onSubmit={(e) => {
       e.preventDefault()
       const makes = Number(new FormData(e.currentTarget).get('makes'))
       if (makes > 0) change((b) => saveRecipe(b, { ...r, makes }))
     }}>
-      <label>{r.title} is planned {timesPlanned(book, r.id)}x. How many servings does the recipe make?
+      <label>{needed ? `How many servings does ${r.title} make?` : `${r.title} is planned ${timesPlanned(book, r.id)}x. How many servings does the recipe make?`}
         <input name="makes" type="number" min="1" max="999" required inputMode="numeric" /></label>
       <button className="cut">Save</button>
     </form>
   ))
 }
 
-/** The name of the month, arrows to turn the page, and the weekdays. */
+/** What part of the calendar this is, with arrows to turn the page. */
+export function Turn({ title, of, onMove }: { title: string; of: 'week' | 'month'; onMove: (by: number) => void }) {
+  return (
+    <div className="month">
+      <button className="quiet" aria-label={`Previous ${of}`} onClick={() => onMove(-1)}>←</button>
+      <h2 aria-live="polite">{title}</h2>
+      <button className="quiet" aria-label={`Next ${of}`} onClick={() => onMove(1)}>→</button>
+    </div>
+  )
+}
+
+export const monthName = (month: Date) => month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+
+/** The name of the month, arrows, and the weekdays. */
 export function MonthTop({ month, onChange }: { month: Date; onChange: (month: Date) => void }) {
-  const move = (by: number) => onChange(new Date(month.getFullYear(), month.getMonth() + by, 1))
   return (
     <>
-      <div className="month">
-        <button className="quiet" aria-label="Previous month" onClick={() => move(-1)}>←</button>
-        <h2 aria-live="polite">{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
-        <button className="quiet" aria-label="Next month" onClick={() => move(1)}>→</button>
-      </div>
+      <Turn title={monthName(month)} of="month" onMove={(by) => onChange(new Date(month.getFullYear(), month.getMonth() + by, 1))} />
       <div className="weekdays" aria-hidden>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
     </>
   )

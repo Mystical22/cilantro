@@ -6,6 +6,8 @@ export interface GroceryItem {
   amount: string
   aisle: string
   isInCart: boolean
+  /** Typed in by hand, so it stays when the dishes change. */
+  isOwn?: true
 }
 
 export interface Amount {
@@ -137,10 +139,10 @@ export function sharedIn(recipes: Recipe[]): { name: string; recipes: string[] }
 /** Another recipe that needs little more than what's already being bought. */
 export function goesWell(chosen: Recipe[], all: Recipe[], pantry: string): { recipe: Recipe; extra: string[] } | null {
   if (!chosen.length) return null
-  const bought = [pantry, ...chosen.flatMap((r) => r.ingredients).map((i) => parseAmount(i).name)].join('\n')
+  const bought = [...pantryItems(pantry), ...chosen.flatMap((r) => r.ingredients).map((i) => words(parseAmount(i).name)).filter((w) => w.size > 0)]
   return all
     .filter((r) => r.ingredients.length > 0 && !chosen.some((c) => c.id === r.id))
-    .map((recipe) => ({ recipe, extra: missing(recipe, bought) }))
+    .map((recipe) => ({ recipe, extra: missing(recipe, '', bought) }))
     .filter(({ recipe, extra }) => extra.length <= 2 && extra.length < recipe.ingredients.length)
     .sort((a, b) => a.extra.length - b.extra.length)[0] ?? null
 }

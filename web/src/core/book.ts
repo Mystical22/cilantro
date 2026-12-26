@@ -197,7 +197,7 @@ export function readBook(data: any): Book {
       slot: slots.find((s) => s === p.slot) ?? slots.findLast((s) => recipes.find((r) => r.id === p.recipeId)?.vibes.includes(s)) ?? 'dinner',
     })),
     groceries: list(data.groceries).filter((g) => g && text(g.name)).map((g) => ({
-      name: g.name, amount: text(g.amount), aisle: text(g.aisle) || 'Other', isInCart: g.isInCart === true,
+      name: g.name, amount: text(g.amount), aisle: text(g.aisle) || 'Other', isInCart: g.isInCart === true, ...(g.isOwn === true && { isOwn: true as const }),
     })),
     shopFor: strings(data.shopFor).filter((id) => known.has(id)),
     pantry: text(data.pantry),

@@ -39,7 +39,7 @@ export function DishPicture({ title, recipeId, photo = null, alt = '' }: { title
   const { book } = useStore()
   const id = pictureOf(book, { photo, recipeId })
   const image = usePhoto(id)
-  if (id) return image ? <img className="drawing" src={image} alt={alt} draggable={false} /> : <span className="drawing" />
+  if (id && image !== '') return image ? <img className="drawing" src={image} alt={alt} draggable={false} /> : <span className="drawing" />
   const recipe = findRecipe(book, recipeId)
   const dish = recipe ? { id: recipe.id, look: recipe.look, title: recipe.title, ingredients: recipe.ingredients, vibes: recipe.vibes } : { id: title, look: 0, title, ingredients: [], vibes: [] }
   return <Painting key={dish.id} dish={dish} alt={alt} />

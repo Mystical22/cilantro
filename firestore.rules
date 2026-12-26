@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One recipe book per person, and only they can open it. Everything else is closed.
+    match /books/{uid} {
+      function isMine() { return request.auth != null && request.auth.uid == uid; }
+      allow get, delete: if isMine();
+      allow create, update: if isMine()
+        && request.resource.data.keys().hasOnly(['book', 'at'])
+        && request.resource.data.keys().hasAll(['book', 'at'])
+        && request.resource.data.book is string
+        && request.resource.data.book.size() <= 1000000
+        && request.resource.data.at == request.time;
+    }
+  }
+}

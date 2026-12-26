@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hasAccounts, useAccount } from '../account'
 import { rankOf, recipesOn } from '../core/book'
 import { bannerDrawings } from '../core/pictures'
 import { facts, vibes, type Recipe, type Shelf, type Vibe } from '../core/recipe'
@@ -12,6 +13,7 @@ import { ScheduleButton } from './Schedule'
 
 export function Garden({ shelf }: { shelf: Shelf }) {
   const { book } = useStore()
+  const account = useAccount()
   const [vibe, setVibe] = useState<Vibe | ''>('')
   const [search, setSearch] = useState('')
   const [isClearing, setIsClearing] = useState(false)
@@ -56,7 +58,7 @@ export function Garden({ shelf }: { shelf: Shelf }) {
         </section>
       ))}
       <footer>
-        <div className="actions"><a className="quiet" href="#/backup">Back up or restore</a><a className="quiet" href="#/welcome">{words.aboutAgain}</a></div>
+        <div className="actions">{hasAccounts && <a className="quiet" href="#/account">{account.status === 'out' ? 'Sign in' : 'Your account'}</a>}<a className="quiet" href="#/backup">Back up or restore</a></div>
         <p className="credit">{words.credit}</p>
       </footer>
       {isClearing && (

@@ -1,4 +1,5 @@
 import type { Recipe } from './recipe'
+import { aisleOf } from './shopping'
 
 /** Compares ingredients by their words. */
 const filler = new Set(
@@ -19,9 +20,32 @@ function singular(word: string) {
 export const words = (text: string) =>
   new Set((text.toLowerCase().match(/\p{L}+/gu) ?? []).map(singular).filter((w) => !filler.has(w)))
 
-/** Splits "eggs, half a bag of spinach and rice" into separate items. */
-export const pantryItems = (text: string) =>
-  text.replaceAll(/ and /gi, ',').split(/[,;\n]/).map(words).filter((w) => w.size > 0)
+/** Words that belong to the one after them: "red onion", "sour cream". */
+const describes = new Set(('red green yellow orange white black brown purple dark light baby sweet sour spring bell bok pak dried frozen canned smoked roasted ' +
+  'rolled instant steel greek plain all purpose self raising rising firm silken soft extra virgin unsalted salted heavy double whipping whole skim wheat ' +
+  'cottage goat blue cheddar swiss ice baking kidney pinto navy cannellini garbanzo refried cherry napa romaine iceberg corned sun lean wild smoky ' +
+  'veg vegetable olive neutral cooking ground sea kosher boneless skinless garam cream-cheese').split(' '))
+/** Words that belong to the one before them: "soy sauce", "chicken stock". */
+const belongs = new Set('sauce paste powder oil vinegar stock broth syrup extract seed flake flour noodle starch juice zest breast thigh wing leg mince chip crumb tortilla sprout choy choi masala leaf leave crisp curd'.split(' '))
+const pairs = new Set(['cream cheese', 'peanut butter', 'almond butter', 'cashew butter', 'coconut milk', 'almond milk', 'oat milk', 'soy milk', 'rice milk', 'coconut cream', 'coconut water', 'condensed milk', 'evaporated milk', 'rice cake', 'fish cake', 'rice paper', 'tomato puree'])
+
+/** Splits "eggs spinach soy sauce" and "eggs, spinach, soy sauce" the same way. */
+export function pantryNames(text: string): string[] {
+  const hasCommas = /[,;\n]/.test(text.trim())
+  return text.replaceAll(/\band\b|&/gi, ',').split(/[,;\n]/).flatMap((part) => {
+    const all = (part.match(/\p{L}+(?:['-]\p{L}+)*/gu) ?? []).filter((w) => !filler.has(singular(w.toLowerCase())))
+    // Next to commas, a short name that isn't familiar is one thing: "dragon fruit".
+    if (hasCommas && all.length <= 3 && all.some((w) => aisleOf(w) === 'Other' && !describes.has(w.toLowerCase()) && !belongs.has(singular(w.toLowerCase())))) return all.length ? [all.join(' ')] : []
+    return all.reduce<string[][]>((items, word) => {
+      const last = items.at(-1), before = last?.at(-1)?.toLowerCase(), now = singular(word.toLowerCase())
+      const isOne = before && (describes.has(before) || pairs.has(`${singular(before)} ${now}`) || (belongs.has(now) && singular(before) === before))
+      if (isOne) last!.push(word)
+      else items.push([word])
+      return items
+    }, []).map((item) => item.join(' '))
+  })
+}
+export const pantryItems = (text: string) => pantryNames(text).map(words).filter((w) => w.size > 0)
 
 /** Salt, pepper, water and cooking oil are always around. Bell peppers aren't. */
 const isStaple = (wanted: Set<string>) =>
@@ -35,7 +59,6 @@ export function covers(ingredient: string, items: Set<string>[]): boolean {
   })
 }
 
-export function missing(recipe: Recipe, pantry: string): string[] {
-  const items = pantryItems(pantry)
+export function missing(recipe: Recipe, pantry: string, items = pantryItems(pantry)): string[] {
   return recipe.ingredients.filter((i) => !covers(i, items))
 }

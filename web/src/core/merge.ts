@@ -1,5 +1,6 @@
 import { emptyBook, readBook, type Book } from './book'
 import { shopFor } from './groceries'
+import type { GroceryItem } from './shopping'
 import { withoutSamples } from '../samples'
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
@@ -61,6 +62,11 @@ function mergeFields<T extends object>(base: T | undefined, mine: T, theirs: T):
   })) as T
 }
 
+function mergeOwn(base: Book, mine: Book, theirs: Book): GroceryItem[] {
+  const items = (book: Book) => book.groceries.filter((g) => g.isOwn).map((g) => ({ ...g, id: `${g.name}|${g.amount}` }))
+  return mergeItems(items(base), items(mine), items(theirs), mergeFields).map(({ id, ...g }) => g)
+}
+
 /**
  * Puts together the book on this device and the one in the account. `base` is what they both
  * looked like the last time they met, or null if they never have.
@@ -86,11 +92,14 @@ export function mergeBooks(base: Book | null, mine: Book, theirs: Book): Book {
   // A dish planned for the same meal on both devices is one dish.
   merged.plan = merged.plan.filter((p, i, all) => all.findIndex((q) => q.day === p.day && q.slot === p.slot && q.recipeId === p.recipeId) === i)
 
-  const list = (book: Book) => [book.shopFor, book.groceries]
-  if (base ? same(list(mine), list(b)) : !mine.groceries.length) return readBook({ ...merged, shopFor: theirs.shopFor, groceries: theirs.groceries })
-  if (base ? same(list(theirs), list(b)) : !theirs.groceries.length) return readBook({ ...merged, shopFor: mine.shopFor, groceries: mine.groceries })
+  // Things typed in by hand are kept from both, whatever happens to the rest of the list.
+  const own = mergeOwn(b, mine, theirs), withOwn = (list: GroceryItem[]) => [...list.filter((g) => !g.isOwn), ...own]
+  const list = (book: Book) => [book.shopFor, book.groceries.filter((g) => !g.isOwn)]
+  const isEmpty = (book: Book) => !book.groceries.some((g) => !g.isOwn)
+  if (base ? same(list(mine), list(b)) : isEmpty(mine)) return readBook({ ...merged, shopFor: theirs.shopFor, groceries: withOwn(theirs.groceries) })
+  if (base ? same(list(theirs), list(b)) : isEmpty(theirs)) return readBook({ ...merged, shopFor: mine.shopFor, groceries: withOwn(mine.groceries) })
   // The list changed on both, so it's made again. What's in either basket stays there.
-  const ticked = [...mine.groceries, ...theirs.groceries].filter((g) => g.isInCart)
+  const ticked = [...withOwn([...mine.groceries, ...theirs.groceries].filter((g) => g.isInCart))]
   const known = readBook({ ...merged, shopFor: mergeSet(b.shopFor, mine.shopFor, theirs.shopFor), groceries: ticked })
   return shopFor(known, known.shopFor)
 }

@@ -69,6 +69,21 @@ Text should nod to cilantro whenever it can. It lives in `web/src/words.ts` (app
 
 "Paste it or say it" also takes screenshots and photos of a recipe. [Tesseract.js](https://github.com/naptha/tesseract.js) reads them in the browser, so pictures never leave the device. It's about 7 MB and only loads when someone adds a picture. `web/src/scan.ts` cleans up the photo, `web/src/core/scan.ts` puts wrapped lines and columns back together. It's good with printed text and bad with handwriting, so the picture stays on screen while you check.
 
+## Accounts
+
+Signing in with Google is optional and keeps one recipe book on several devices. Everything works without it, and the device always has its own copy.
+
+- [Firebase](https://firebase.google.com) holds the accounts and one document per person. The free plan is enough and needs no card
+- `web/src/core/merge.ts` fits two copies of a book together, so changes made offline on two devices both survive
+- `firestore.rules` lets people open only their own book. Publish it in the Firebase console after changing it
+- the project goes in `web/src/firebase-config.ts`. While that's empty, the site has no sign-in
+- meal photos stay on the device
+- to try it without a real project, run `npx firebase-tools emulators:start --project demo-cilantro` and `VITE_EMULATOR=1 npm run dev`
+
+## Nutrition
+
+The diary adds up rough numbers for a week or a month from the ingredients (`web/src/core/nutrition.ts`). It counts one serving per logged meal, uses typical portions when a recipe has no amounts, and says what it left out.
+
 ## Servings and groceries
 
 A recipe can say how many servings it makes. A dish planned for Friday and Saturday is one batch if one batch is enough, times the number of people you're cooking for. Without servings, every planned day counts as a new batch. The grocery list follows the plan by itself (`web/src/core/groceries.ts`).
@@ -93,4 +108,4 @@ Instagram doesn't let apps read saved reels. On the website, paste the link and 
 - [ ] guess what's at home from a photo of the fridge or a grocery haul. Shown as "coming soon" in Plan. Most likely an online AI, which needs a small server to hide the key, a spending limit, and a note to people that the photo leaves their device
 - [x] match it to the screenshots
 - [ ] write up videos where the recipe is only spoken. Needs the same online AI as the fridge photos
-- [ ] sync between phone and computer
+- [ ] sync between phone and computer. It's built, and waiting for a Firebase project

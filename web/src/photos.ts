@@ -34,12 +34,13 @@ export async function savePhoto(dataUrl: string, id: string = newId()): Promise<
   return id
 }
 
+/** Undefined while it's loading, and empty if the photo is on another device. */
 export function usePhoto(id: string | null): string | undefined {
   const [photo, setPhoto] = useState<string>()
   useEffect(() => {
     let isCurrent = true
     setPhoto(undefined)
-    if (id) loadPhoto(id).then((p) => isCurrent && setPhoto(p), () => {})
+    if (id) loadPhoto(id).then((p) => isCurrent && setPhoto(p ?? ''), () => isCurrent && setPhoto(''))
     return () => { isCurrent = false }
   }, [id])
   return photo

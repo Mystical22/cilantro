@@ -1,13 +1,20 @@
 import { Pile } from '../Pile'
+import { useEffect } from 'react'
 import { Drawing } from '../pictures'
 import { words } from '../words'
 
 const pile = ['tomato', 'scallion', 'egg', 'avocado', 'soysauce', 'lemon', 'redonion', 'cilantro', 'noodles', 'chili', 'carrot', 'garlic', 'mushroom', 'butter', 'lime', 'cilantro']
 
 /** What a new visitor sees before anything else, once. */
-export function Welcome({ onStart, onAdd }: { onStart: () => void; onAdd: () => void }) {
+export function Welcome({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const leave = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    addEventListener('keydown', leave)
+    return () => removeEventListener('keydown', leave)
+  })
   return (
     <main className="welcome">
+      <button className="close" title="Close" aria-label="Close" onClick={onClose}><svg viewBox="0 0 28 28" aria-hidden><path d="M6 6l16 16M22 6L6 22" /></svg></button>
       <Pile names={matchMedia('(min-width: 800px)').matches ? pile : pile.slice(0, 10)} className="hero" />
       <header>
         <h1>{words.welcome}</h1>
@@ -24,11 +31,6 @@ export function Welcome({ onStart, onAdd }: { onStart: () => void; onAdd: () => 
           </li>
         ))}
       </ol>
-      <div className="start">
-        <button className="cut" onClick={onStart}>{words.start}</button>
-        <button className="quiet" onClick={onAdd}>{words.startAdding}</button>
-      </div>
-      <p className="small">{words.privacy}</p>
     </main>
   )
 }
