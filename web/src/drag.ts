@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 interface Hold<T> { item: T; startX: number; startY: number; x: number; y: number; isDragging: boolean; timer: number; pullsUp: boolean }
 
 /**
- * Dragging that works with a mouse and with fingers. Things land on elements with a data-drop value.
+ * Dragging that works with a mouse and with fingers. Things land on elements with a data-drop value,
+ * or on '' when they're let go anywhere else.
  * On touch, press and hold to pick something up, or pull it straight up out of a row that scrolls sideways.
  */
 export function useDrag<T>(onDrop: (item: T, target: string) => void) {
@@ -56,8 +57,7 @@ export function useDrag<T>(onDrop: (item: T, target: string) => void) {
     const up = () => {
       const h = hold.current
       if (h?.isDragging) {
-        const target = targetAt(h.x, h.y)
-        if (target) drop.current(h.item, target)
+        drop.current(h.item, targetAt(h.x, h.y))
         // The click that follows a drag isn't meant as one.
         justDragged.current = true
         setTimeout(() => { justDragged.current = false }, 50)

@@ -30,6 +30,8 @@ export function Plan() {
   const [shuffle, setShuffle] = useState(0)
   const [filled, setFilled] = useState<string[]>([])
   const [note, setNote] = useState('')
+  /** The meal that was just taken off, in case it slipped. */
+  const [removed, setRemoved] = useState<{ day: string; slot: Slot; recipeId: string } | null>(null)
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
   const week = book.plan.filter((p) => days.includes(p.day))
@@ -43,16 +45,22 @@ export function Plan() {
   function put({ recipeId, planId }: Picked, day: string, slot: Slot) {
     change((b) => (planId ? movePlanned(b, planId, day, slot) : addToPlan(b, [{ day, slot, recipeId }])))
     setNote(`${title(recipeId)}: ${longDay(day)}, ${slot}.`)
+    setRemoved(null)
     setPicked(null)
     setSpot(null)
   }
   function remove(planId: string) {
-    setNote(`${title(book.plan.find((p) => p.id === planId)?.recipeId ?? '')} is off the plan.`)
+    const meal = book.plan.find((p) => p.id === planId)
+    if (!meal) return
+    setNote('')
+    setRemoved(meal)
     change((b) => removeFromPlan(b, [planId]))
     setPicked(null)
   }
   const { grab, dragged, over, ghost } = useDrag<Picked>((item, target) => {
-    if (target === 'tray') return item.planId ? remove(item.planId) : undefined
+    // Anywhere outside the week takes a planned meal off. Between two meals, it just goes back.
+    if (target === 'tray' || !target) return item.planId ? remove(item.planId) : undefined
+    if (target === 'week') return
     const [day, slot] = target.split(' ')
     put(item, day, slot as Slot)
   })
@@ -70,10 +78,12 @@ export function Plan() {
   const hasFilled = filled.some((id) => week.some((p) => p.id === id))
 
   function tapSlot(day: string, slot: Slot) {
+    setRemoved(null)
     if (picked) return put(picked, day, slot)
     setSpot(spot?.day === day && spot.slot === slot ? null : { day, slot })
   }
   function tapOption(recipe: Recipe) {
+    setRemoved(null)
     if (spot) return put({ recipeId: recipe.id }, spot.day, spot.slot)
     setPicked(picked?.recipeId === recipe.id && !picked.planId ? null : { recipeId: recipe.id })
   }
@@ -87,6 +97,7 @@ export function Plan() {
     setIsSearching(false)
     glass.current?.focus()
   }
+  const isLeaving = dragged?.planId !== undefined && (!over || over === 'tray')
   const hint = picked ? `${title(picked.recipeId)}: now tap a meal.` : spot ? `${longDay(spot.day)}, ${spot.slot}: pick a dish.` : words.planHint
 
   return (
@@ -95,8 +106,11 @@ export function Plan() {
       <h1>{words.planTitle}</h1>
 
       <section className="tray" data-drop="tray" aria-label="Your recipes">
-        <div className="tray-top">
-          <p aria-live="polite">{dragged?.planId ? 'Drop it here to take it off the plan.' : hint}</p>
+        <div className={`tray-top ${isSearching && !dragged && !removed ? 'is-searching' : ''} ${picked ? 'has-pick' : ''}`}>
+          <p aria-live="polite">
+            {dragged?.planId ? (isLeaving ? 'Let go to take it off the plan.' : 'Drag it out of the week to remove it.') : removed ? `${title(removed.recipeId)} is off the plan.` : hint}
+            {removed && !dragged && <> <button className="inline" onClick={() => { change((b) => addToPlan(b, [{ day: removed.day, slot: removed.slot, recipeId: removed.recipeId }])); setRemoved(null) }}>Undo</button></>}
+          </p>
           {picked?.planId && <button className="quiet" onClick={() => remove(picked.planId!)}>Remove</button>}
           {(picked || spot) && <button className="quiet" onClick={() => { setPicked(null); setSpot(null) }}>Cancel</button>}
           <div className="narrow">
@@ -106,14 +120,14 @@ export function Plan() {
                 onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') closeSearch(); if (e.key === 'Enter') e.currentTarget.blur() }} />
               {isSearching && <button title="Close search" aria-label="Close search" onClick={closeSearch}><svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
             </div>
-            <button ref={filter} className={`chip filter ${only && 'on'}`} aria-expanded={isFiltering} aria-label={only ? `Filter, showing ${only}` : 'Filter'} onClick={() => setIsFiltering(!isFiltering)}>
-              <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M7 12h10M10 17h4" /></svg>{only || 'Filter'}
+            <button ref={filter} className={`filter ${only && 'on'}`} title="Filter" aria-expanded={isFiltering} aria-label={only ? `Filter, showing ${only}` : 'Filter'} onClick={() => setIsFiltering(!isFiltering)}>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M7 12h10M10 17h4" /></svg>{only}
             </button>
-            {isFiltering && <div className="chips" role="group" aria-label="Show dishes for">
-              {slots.map((s) => <button key={s} className="chip" aria-pressed={only === s} onClick={() => { setOnly(only === s ? '' : s); setIsFiltering(false); filter.current?.focus() }}>{s}</button>)}
-            </div>}
           </div>
         </div>
+        {isFiltering && <div className="chips narrow-to" role="group" aria-label="Show dishes for">
+          {slots.map((s) => <button key={s} className="chip" aria-pressed={only === s} onClick={() => { setOnly(only === s ? '' : s); setIsFiltering(false); filter.current?.focus() }}>{s}</button>)}
+        </div>}
         <div className="options">
           {options.map((r) => (
             <button key={r.id} className="option" aria-pressed={picked?.recipeId === r.id && !picked.planId} onClick={() => tapOption(r)}
@@ -133,7 +147,7 @@ export function Plan() {
           <h2 aria-live="polite">{shortDay(days[0])} to {shortDay(days[6])}</h2>
           {start !== today() && <button className="quiet now" onClick={() => setStart(today())}>Today</button>}
         </div>
-        <div className="week">
+        <div className="week" data-drop="week">
           {days.map((day) => (
             <div key={day} className="week-day" role="group" aria-label={longDay(day)}>
               <h3 aria-current={day === today() ? 'date' : undefined}><span>{dateOf(day).toLocaleDateString(undefined, { weekday: 'short' })}</span> {dateOf(day).getDate()}</h3>
@@ -176,7 +190,7 @@ export function Plan() {
         </div>
       </section>
 
-      {dragged && <div className="ghost" ref={ghost} aria-hidden><DishPicture title={title(dragged.recipeId)} recipeId={dragged.recipeId} /></div>}
+      {dragged && <div className={`ghost ${isLeaving ? 'leaving' : ''}`} ref={ghost} aria-hidden><DishPicture title={title(dragged.recipeId)} recipeId={dragged.recipeId} /></div>}
     </div>
   )
 }
