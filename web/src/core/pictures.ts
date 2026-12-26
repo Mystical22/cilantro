@@ -4,29 +4,40 @@ import { householdDrawing } from './household'
 
 /** Which drawing goes with which words. Checked in order, so "peanut butter" comes before "butter". */
 const ingredients: [string, string][] = [
+  ['f_vegetables', 'frozen (?:mixed )?(?:veg|peas and carrots|stir.?fry)'], ['fries', 'french fries|fries\\b|tater tots|hash browns'],
+  ['bokchoy', 'bok ?choy|pak choi|choy sum|gai lan|chinese broccoli|yu choy'], ['napa', 'napa\\b|chinese cabbage|wombok'], ['daikon', 'daikon|mooli|(?:korean|white) radish'],
+  ['lotus', 'lotus'], ['enoki', 'enoki'], ['sprouts', '(?:bean|mung|soy|soybean|alfalfa) ?sprouts?'], ['snowpeas', 'snow peas?'], ['bittermelon', 'bitter (?:melon|gourd)'], ['lemongrass', 'lemon ?grass'],
+  ['taro', 'taro\\b'], ['bamboo', 'bamboo shoots?'], ['nori', 'nori\\b|seaweed|kelp|kombu\\b|wakame'], ['kimchi', 'kimchi'], ['ricecakes', 'tteok|rice cakes?|nian gao'],
+  ['wrappers', '(?:dumpling|wonton|gyoza|egg roll|spring roll) (?:wrapper|skin)|rice paper'], ['dumplings', 'dumpling|pot ?sticker|gyoza|mandu\\b|wonton|shumai|siu mai|bao\\b'],
+  ['brussels', 'brussels?'], ['pomegranate', 'pomegranate'], ['figs', 'figs?\\b'], ['raisins', 'raisins?|dates?\\b|sultana|currants?\\b|prunes?\\b'], ['squid', 'squid|calamari|octopus'], ['scallops', 'scallops?\\b'],
+  ['waffles', '(?:\\w+ )*waffles?'], ['ice', 'ice\\b(?! ?cream)'], ['crab', 'crab|lobster|crawfish'], ['flour', '(?:pancake|cake|waffle|muffin|bread) mix'], ['jar', 'pesto|capers'],
+  ['mushroom', 'shiitake|wood ear|portobello|cremini'], ['peanutbutter', 'nutella|hazelnut spread'], ['milk', 'half and half|half & half|creamer|buttermilk'], ['sauce', 'doubanjiang|ranch|teriyaki|worcestershire'], ['d_mochi', 'mochi'],
+  ['fishcake', 'fish ?(?:cake|ball)|narutomaki|kamaboko|surimi|imitation crab'], ['boba', 'boba\\b|tapioca pearl'], ['staranise', 'star anise'], ['dragonfruit', 'dragon ?fruit|pitaya'], ['lychee', 'lychee|longan|rambutan'],
+  ['sourcream', 'sour cream|creme fraiche'], ['teabags', 'tea ?bags?|(?:black|herbal|chamomile|jasmine|oolong|earl grey) tea\\b'], ['tortillas', 'tortillas?(?! chip)|(?:flour|corn|whole wheat) tortillas?(?! chip)'],
+  ['can', '(?:canned|tinned) (?:tomato|tuna|salmon|bean|corn|soup)|(?:diced|crushed) tomato'],
   ['peanutbutter', 'peanut butter|almond butter|nut butter|tahini'], ['cottagecheese', 'cottage cheese|ricotta|cream cheese'],
-  ['icecream', 'ice ?cream|gelato|sorbet|popsicle|frozen yogurt'], ['broth', '(?:\\w+ )?(?:broth|stock)\\b'], ['cereal', 'cereal|corn ?flakes|cheerios|muesli'],
+  ['icecream', 'ice ?cream|gelato|sorbet|popsicle|frozen (?:\\w+ )?yogurt'], ['broth', '(?:\\w+ )?(?:broth|stock)\\b'], ['cereal', 'cereal|corn ?flakes|cheerios|muesli'],
   ['chips', '(?:potato|tortilla|corn|veggie|pita) chips|crisps|doritos|nachos|popcorn|pretzel'], ['juice', '(?:orange|apple|grape|cranberry|pineapple|tomato|mango|fruit) juice|lemonade|smoothie'],
-  ['coffee', 'coffee|espresso'], ['mayo', 'mayo'], ['mustard', 'mustard(?! seed)'], ['jar', 'jam\\b|jelly|marmalade|preserves|salsa|pickles|kimchi|sauerkraut'], ['pizza', '(?:frozen )?pizza'],
+  ['coffee', 'coffee|espresso'], ['mayo', 'mayo'], ['mustard', 'mustard(?! seed)'], ['jar', 'jam\\b|jelly|marmalade|preserves|salsa|pickles|sauerkraut'], ['pizza', '(?:frozen )?pizza'],
   ['soysauce', 'soy sauce|soy|tamari|shoyu'], ['sweetpotato', 'sweet potato|yam'], ['chickpea', 'chickpea|garbanzo|hummus'],
   ['milk', 'coconut milk|oat milk|almond milk|milk|cream'], ['spice', 'garlic powder|onion powder|cumin|paprika|curry|turmeric|spice|seasoning|black pepper|pepper flake|gochugaru|msg|bouillon'],
   ['baking', 'baking|yeast|starch|cream of tartar'], ['sauce', 'fish sauce|oyster sauce|hot sauce|tomato sauce|tomato paste|ketchup|sriracha|sauce|miso|gochujang|mirin|sake'],
   ['vinegar', 'vinegar'], ['jalapeno', 'jalape'], ['chili', 'chili oil|chili|chile'], ['oil', 'oil|ghee'], ['chocolate', 'chocolate|cocoa'],
   ['noodles', 'noodle|ramen|udon|spaghetti|vermicelli|soba|crispy'], ['pasta', 'pasta|macaroni|penne|lasagn'],
-  ['scallion', 'scallion|green onion|spring onion|chive|leek'], ['redonion', 'onion|shallot'], ['garlic', 'garlic'], ['ginger', 'ginger'],
-  ['egg', 'eggs?\\b'], ['tomato', 'tomato'], ['cucumber', 'cucumber|zucchini|pickle'], ['eggplant', 'eggplant|aubergine'], ['radish', 'radish|beets?\\b|beetroot|turnip'], ['cabbage', 'cabbage'],
-  ['lettuce', 'lettuce|salad'], ['spinach', 'spinach|kale|greens|bok choy|chard|basil|mint'], ['cilantro', 'cilantro|parsley|coriander|dill|herb'],
+  ['leek', 'leeks?\\b'], ['scallion', 'scallion|green onion|spring onion|chive'], ['redonion', 'onion|shallot'], ['garlic', 'garlic'], ['ginger', 'ginger'],
+  ['egg', 'eggs?\\b'], ['tomato', 'tomato'], ['cucumber', 'cucumber|zucchini|pickle'], ['eggplant', 'eggplant|aubergine'], ['beet', 'beets?\\b|beetroot'], ['radish', 'radish|turnip'], ['cabbage', 'cabbage'],
+  ['lettuce', 'lettuce|salad'], ['spinach', 'spinach|arugula|rocket|watercress|kale|greens|bok choy|chard|basil|mint'], ['cilantro', 'cilantro|parsley|coriander|dill|rosemary|thyme|oregano|sage\\b|herb'],
   ['carrot', 'carrot'], ['tofu', 'tofu|tempeh'], ['edamame', 'edamame|soybean'], ['peas', 'peas?\\b'], ['avocado', 'avocado|guacamole'],
   ['corn', 'corn'], ['potato', 'potato'], ['pumpkin', 'pumpkin|squash'], ['mushroom', 'mushroom'], ['broccoli', 'broccoli'], ['cauliflower', 'cauliflower'], ['celery', 'celery'], ['asparagus', 'asparagus'],
   ['greenbeans', '(?:green|string|french|runner) beans?|snap peas'],
-  ['pepper', 'bell pepper|peppers|capsicum'], ['spice', 'pepper'], ['lemon', 'lemon'], ['lime', 'lime'], ['orange', 'orange|mandarin|clementine|tangerine|grapefruit'], ['apple', 'apple|pear'],
-  ['banana', 'banana'], ['berry', 'berr|cherr|cranberr'], ['cheese', 'cheese|parmesan|mozzarella|feta|cheddar'], ['butter', 'butter|margarine'],
+  ['pepper', 'bell pepper|peppers|capsicum'], ['spice', 'pepper'], ['lemon', 'lemon'], ['lime', 'lime'], ['orange', 'orange|mandarin|clementine|tangerine|grapefruit'], ['pear', 'pears?\\b'], ['apple', 'apple'],
+  ['banana', 'banana'], ['blueberries', 'blueberr'], ['raspberries', 'raspberr'], ['cherries', 'cherr'], ['berry', 'berr|\\w+berr'], ['cheese', 'cheese|parmesan|mozzarella|feta|cheddar'], ['butter', 'butter|margarine'],
   ['yogurt', 'yogurt|yoghurt|skyr'], ['oats', 'oat|granola'], ['flour', 'flour'], ['sugar', 'sugar|sweetener'], ['syrup', 'syrup|molasses'], ['honey', 'honey|agave'],
-  ['vanilla', 'vanilla|\\w+ extract'], ['cinnamon', 'cinnamon|nutmeg|clove'], ['matcha', 'matcha|teas?\\b'], ['wine', '(?:\\w+ )?wine\\b|prosecco|champagne'], ['rice', 'rice'], ['bread', 'bread|bun|bagel|tortilla|toast|crumb'],
-  ['beans', 'bean|lentil'], ['seeds', 'seed|sesame|chia|quinoa'], ['nuts', 'nut|almond|cashew|pecan'], ['chicken', 'chicken|turkey|duck'],
-  ['meat', 'beef|steak|pork|lamb|mince|bacon|ham\\b|sausage|meat'], ['shrimp', 'shrimp|prawn|crab|lobster'], ['fish', 'fish|salmon|tuna|cod\\b|mackerel'], ['salt', 'salt'],
+  ['vanilla', 'vanilla|\\w+ extract'], ['cinnamon', 'cinnamon|nutmeg|clove'], ['matcha', 'matcha|teas?\\b'], ['wine', '(?:\\w+ )?wine\\b|prosecco|champagne'], ['rice', 'rice|couscous'], ['bagel', 'bagel'], ['croissant', 'croissant'], ['tortillas', 'naan|pita|flatbread|roti'], ['bread', 'bread|bun|toast|crumb|crouton|baguette|(?:english )?muffins?'],
+  ['beans', 'bean|lentil'], ['seeds', 'seed|sesame|chia|quinoa'], ['nuts', 'nuts?\\b|peanut|walnut|hazelnut|chestnut|macadamia|pistachio|trail mix|almond|cashew|pecan'], ['chicken', 'chicken|turkey|duck'],
+  ['bacon', 'bacon|pancetta'], ['sausage', 'sausage|hot dog|bratwurst|chorizo|frankfurter'], ['meat', 'char siu|beef|steak|pork|lamb|mince|ham\\b|meat'], ['shrimp', 'shrimp|prawn'], ['fish', 'fish|salmon|tuna|cod\\b|mackerel'], ['salt', 'salt'],
   ['soda', 'soda|cola\\b|coke\\b|sprite|(?:ginger|root) beer|ginger ale|seltzer|sparkling water|tonic|energy drink'], ['beer', 'beers?\\b|cider|lager'],
-  ['chips', 'chips'], ['crackers', 'cracker'], ['candy', 'candy|candies|gumm|marshmallow|lollipop|chewing gum'], ['d_cookies', 'cookie|biscuit|oreo'], ['d_cake', 'cakes?\\b'],
+  ['chips', 'chips'], ['crackers', 'cracker'], ['candy', 'sprinkles|candy|candies|gumm|marshmallow|lollipop|chewing gum'], ['d_cookies', 'cookie|biscuit|oreo'], ['d_cake', 'cakes?\\b'],
   ['grapes', 'grapes?\\b'], ['peach', 'peach|nectarine|apricot|plum'], ['mango', 'mango|papaya'], ['pineapple', 'pineapple'], ['watermelon', 'watermelon|melon|cantaloupe'], ['kiwi', 'kiwi'],
   ['coconut', 'coconut'], ['olives', 'olive'], ['juice', 'juice'], ['water', 'water\\b'],
 ]
@@ -43,8 +54,17 @@ const dishes: [string, string][] = [
 const compile = (list: [string, string][]) => list.map(([art, words]) => [art, new RegExp(`\\b(?:${words.replaceAll('|', '|\\b')})`, 'i')] as const)
 const ingredientArt = compile(ingredients), dishArt = compile(dishes)
 
+/** Fruit that comes in a bag from the freezer. Checked in order, and mixed when it's none of them. */
+const frozenFruit = [['berries', /mixed berr|berry (?:mix|blend|medley)|triple berry/i], ['blueberries', /blueberr/i], ['strawberries', /strawberr/i], ['raspberries', /raspberr/i], ['cherries', /cherr/i],
+  ['mango', /mango/i], ['peach', /peach/i], ['pineapple', /pineapple/i], ['banana', /banana/i], ['berries', /berr/i], ['fruit', /fruit/i]] as const
+function frozenDrawing(ingredient: string): string | undefined {
+  if (!/\bfrozen\b/i.test(ingredient) || /yogurt|juice|sorbet|smoothie|cake|pie\b|waffle|\bbars?\b|\bpops?\b|dragon/i.test(ingredient)) return
+  const kind = frozenFruit.find(([, words]) => words.test(ingredient))?.[0]
+  return kind && `f_${kind}`
+}
+
 /** The drawing for "2 tbsp butter" or "paper towels", or a cilantro leaf if there isn't one. */
-export const drawingOf = (ingredient: string) => householdDrawing(ingredient) ?? ingredientArt.find(([, words]) => words.test(ingredient))?.[0] ?? 'leaf'
+export const drawingOf = (ingredient: string) => householdDrawing(ingredient) ?? frozenDrawing(ingredient) ?? ingredientArt.find(([, words]) => words.test(ingredient))?.[0] ?? 'leaf'
 
 export const drawingOfDish = (title: string) => dishArt.find(([, words]) => words.test(title))?.[0] ?? 'd_plate'
 

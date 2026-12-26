@@ -106,19 +106,19 @@ export const aisles = ['Produce', 'Meat and fish', 'Dairy and eggs', 'Bakery', '
 
 /** Checked in order, so "peanut butter" is Pantry before "butter" is Dairy. */
 const shelves: [string, string][] = [
-  ['Frozen', 'frozen|ice ?cream|gelato|sorbet|popsicle'],
-  ['Pantry', '(?:\\w+ )?(?:broth|stock)\\b|(?:orange|apple|grape|tomato|pineapple|mango) juice|jam\\b|jelly|chips|peanut butter|almond butter|coconut milk|soy sauce|fish sauce|oyster sauce|hot sauce|tomato paste|tomato sauce|chili oil|garlic powder|onion powder|chickpea|baking'],
+  ['Frozen', 'frozen|ice ?cream|gelato|sorbet|popsicle|(?:dumpling|gyoza|wonton)s?(?! (?:wrapper|skin))|pot ?sticker|mandu\\b|shumai|french fries|tater tots|hash browns|waffle|ice\\b'],
+  ['Pantry', '(?:canned|tinned) |nori\\b|seaweed|kelp|kombu\\b|wakame|capers|pesto|raisin|dates?\\b|couscous|pancake mix|nutella|boba\\b|tapioca pearl|star anise|rice paper|(?:\\w+ )?(?:broth|stock)\\b|(?:orange|apple|grape|tomato|pineapple|mango) juice|jam\\b|jelly|chips|peanut butter|almond butter|coconut milk|soy sauce|fish sauce|oyster sauce|hot sauce|tomato paste|tomato sauce|chili oil|garlic powder|onion powder|chickpea|baking'],
   ['Dairy and eggs', 'egg|milk|butter|cheese|yogurt|cream|parmesan|mozzarella|feta|ghee'],
-  ['Meat and fish', 'chicken|beef|pork|steak|turkey|bacon|sausage|lamb|mince|salmon|cod\\b|tuna|shrimp|prawn|fish|ham\\b'],
+  ['Meat and fish', 'squid|scallops?\\b|crab|lobster|octopus|chicken|beef|pork|steak|turkey|bacon|sausage|lamb|mince|salmon|cod\\b|tuna|shrimp|prawn|fish|ham\\b'],
   ['Bakery', 'bread|bun|bagel|tortilla|pita|baguette|naan'],
   ['Pantry', 'flour|sugar|rice|pasta|noodle|spaghetti|oat|bean|lentil|oil|vinegar|sauce|miso|honey|syrup|chocolate|cocoa|vanilla|spice|cumin|paprika|cinnamon|salt|pepper flake|seed|nut|stock|broth|hummus|crumb|yeast|starch|matcha|teas?\\b|crispy|coffee|espresso|cereal|granola|cracker|cookie|candy|mayo|mustard|ketchup|salsa|olives|soda|cola\\b|seltzer|juice|wine\\b|beer|water\\b|popcorn|pretzel'],
-  ['Produce', 'lettuce|tomato|cucumber|onion|scallion|garlic|ginger|carrot|cabbage|spinach|kale|potato|avocado|corn|cilantro|parsley|basil|chive|mint|herb|lemon|lime|orange|apple|banana|berr|pepper|jalape|chili|mushroom|broccoli|bok choy|celery|zucchini|eggplant|edamame|tofu|pumpkin|mango|sprout|dill|cauliflower|asparagus|radish|beet|turnip|green bean|grape|peach|nectarine|apricot|plum|pear|pineapple|watermelon|melon|cantaloupe|kiwi|coconut|papaya|squash|leek|shallot|lettuce|salad'],
+  ['Produce', 'lettuce|tomato|cucumber|onion|scallion|garlic|ginger|carrot|cabbage|spinach|kale|potato|avocado|corn|cilantro|parsley|basil|chive|mint|herb|lemon|lime|orange|apple|banana|berr|pepper|jalape|chili|mushroom|broccoli|bok choy|celery|zucchini|eggplant|edamame|tofu|pumpkin|mango|sprout|dill|cauliflower|asparagus|radish|beet|turnip|green bean|grape|peach|nectarine|apricot|plum|pear|pineapple|watermelon|melon|cantaloupe|kiwi|coconut|papaya|squash|leek|shallot|brussels|figs?\\b|arugula|rosemary|thyme|okra|fennel|artichoke|shiitake|pomegranate|cherr|lychee|longan|dragon ?fruit|daikon|napa\\b|lotus|enoki|bamboo shoot|taro\\b|snow pea|bitter gourd|kimchi|choy sum|gai lan|wonton|dumpling|gyoza|lettuce|salad'],
 ]
 const shelfPatterns = shelves.map(([aisle, list]) => [aisle, new RegExp(`\\b(${list})`, 'i')] as const)
 
 export function aisleOf(name: string): string {
   if (householdDrawing(name)) return 'Other'
-  if (/\b(?:eggplant|green beans?)/i.test(name)) return 'Produce'
+  if (/\b(?:eggplant|green beans?|(?:bean|mung|soy|soybean) ?sprouts?|bitter melon|lemon ?grass|rice cakes?|tteok)/i.test(name)) return 'Produce'
   return shelfPatterns.find(([, pattern]) => pattern.test(name))?.[0] ?? 'Other'
 }
 

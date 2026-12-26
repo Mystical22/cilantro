@@ -199,7 +199,7 @@ test('drawings match ingredients and dishes', () => {
   })
   expect(drawn('sparkling water, coffee beans, orange juice, 1/4 cup lemon juice, chicken broth, baking soda, chocolate chips, tortilla chips, red wine vinegar, red wine, green beans, coconut milk, ice cream, tea bags, green tea, butternut squash, 1 teaspoon xanthan gum, 1/2 cup water, eggplant, sponge cake, olive oil, birthday card')).toEqual({
     'sparkling water': 'soda', 'coffee beans': 'coffee', 'orange juice': 'juice', '1/4 cup lemon juice': 'lemon', 'chicken broth': 'broth', 'baking soda': 'baking', 'chocolate chips': 'chocolate', 'tortilla chips': 'chips',
-    'red wine vinegar': 'vinegar', 'red wine': 'wine', 'green beans': 'greenbeans', 'coconut milk': 'milk', 'ice cream': 'icecream', 'tea bags': 'matcha', 'green tea': 'matcha', 'butternut squash': 'pumpkin',
+    'red wine vinegar': 'vinegar', 'red wine': 'wine', 'green beans': 'greenbeans', 'coconut milk': 'milk', 'ice cream': 'icecream', 'tea bags': 'teabags', 'green tea': 'matcha', 'butternut squash': 'pumpkin',
     '1 teaspoon xanthan gum': 'leaf', '1/2 cup water': 'water', eggplant: 'eggplant', 'sponge cake': 'd_cake', 'olive oil': 'oil', 'birthday card': 'leaf',
   })
   expect(['paper towels', 'cat food', 'shaving cream', 'dish soap', 'chicken broth', 'grapes', 'coffee', 'ice cream', 'green beans', 'eggplant'].map(aisleOf)).toEqual(
