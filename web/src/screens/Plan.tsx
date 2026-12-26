@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { addToPlan, findRecipe, movePlanned, planFor, removeFromPlan, slots, type Slot } from '../core/book'
 import { addDays, dateOf, longDay, today } from '../core/days'
 import { fillWeek } from '../core/plan'
@@ -20,6 +21,9 @@ export function Plan() {
   const [only, setOnly] = useState<Slot | ''>('')
   const [isFiltering, setIsFiltering] = useState(false)
   const filter = useRef<HTMLButtonElement>(null)
+  const [isSearching, setIsSearching] = useState(false)
+  const box = useRef<HTMLInputElement>(null)
+  const glass = useRef<HTMLButtonElement>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
   const [spot, setSpot] = useState<{ day: string; slot: Slot } | null>(null)
   const [wishes, setWishes] = useState('')
@@ -75,6 +79,16 @@ export function Plan() {
     if (spot) return put({ recipeId: recipe.id }, spot.day, spot.slot)
     setPicked(picked?.recipeId === recipe.id && !picked.planId ? null : { recipeId: recipe.id })
   }
+  function openSearch() {
+    // Phones only bring up the keyboard if the box gets the focus within the tap itself.
+    flushSync(() => setIsSearching(true))
+    box.current?.focus()
+  }
+  function closeSearch() {
+    setSearch('')
+    setIsSearching(false)
+    glass.current?.focus()
+  }
   const hint = picked ? `${title(picked.recipeId)}: now tap a meal.` : spot ? `${longDay(spot.day)}, ${spot.slot}: pick a dish.` : words.planHint
 
   return (
@@ -88,7 +102,12 @@ export function Plan() {
           {picked?.planId && <button className="quiet" onClick={() => remove(picked.planId!)}>Remove</button>}
           {(picked || spot) && <button className="quiet" onClick={() => { setPicked(null); setSpot(null) }}>Cancel</button>}
           <div className="narrow">
-            <input type="search" aria-label="Search recipes" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <div className={`finder ${isSearching ? 'open' : ''}`}>
+              <button ref={glass} title="Search" aria-label="Search recipes" aria-expanded={isSearching} onClick={openSearch}><svg viewBox="0 0 24 24" aria-hidden><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg></button>
+              <input ref={box} type="text" inputMode="search" enterKeyHint="search" disabled={!isSearching} aria-label="Search recipes" placeholder="Search" value={search}
+                onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') closeSearch(); if (e.key === 'Enter') e.currentTarget.blur() }} />
+              {isSearching && <button title="Close search" aria-label="Close search" onClick={closeSearch}><svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
+            </div>
             <button ref={filter} className={`chip filter ${only && 'on'}`} aria-expanded={isFiltering} aria-label={only ? `Filter, showing ${only}` : 'Filter'} onClick={() => setIsFiltering(!isFiltering)}>
               <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M7 12h10M10 17h4" /></svg>{only || 'Filter'}
             </button>
