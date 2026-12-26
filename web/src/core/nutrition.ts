@@ -204,8 +204,8 @@ export function foodIn(text: string, servings = 1): Food | null | undefined {
 export interface Summary {
   /** Meals whose ingredients are known. */
   meals: number
-  /** How many of those meals had each group. */
-  had: Record<Group, number>
+  /** What percent of everything eaten each group makes up. Together they're 100, or all 0 if nothing is in a group. */
+  share: Record<Group, number>
   /** The foods behind each group with how many meals had them, most first. */
   foods: Record<Group, { name: string; meals: number }[]>
   /** Dishes without a recipe or without ingredients to go by. */
@@ -216,7 +216,7 @@ export interface Summary {
 /** Counts the food groups in the meals logged on these days. */
 export function summarize(book: Book, days: string[]): Summary {
   const sum: Summary = {
-    meals: 0, had: { veggies: 0, fruit: 0, grains: 0, protein: 0, dairy: 0 },
+    meals: 0, share: { veggies: 0, fruit: 0, grains: 0, protein: 0, dairy: 0 },
     foods: { veggies: [], fruit: [], grains: [], protein: [], dairy: [] }, notCounted: [], unknown: [],
   }
   for (const meal of days.flatMap((day) => mealsOn(book, day))) {
@@ -227,7 +227,6 @@ export function summarize(book: Book, days: string[]): Summary {
     for (const g of groups) {
       // Two kinds of tofu in one dish are still one meal with tofu.
       const names = new Set(found.flatMap((f) => (f.food?.group === g ? f.food.name : [])))
-      if (names.size) sum.had[g]++
       for (const name of names) {
         const known = sum.foods[g].find((f) => f.name === name)
         if (known) known.meals++
@@ -237,7 +236,21 @@ export function summarize(book: Book, days: string[]): Summary {
     sum.unknown.push(...found.filter((f) => f.food === undefined).map((f) => parseAmount(f.text).name))
   }
   for (const g of groups) sum.foods[g].sort((a, b) => b.meals - a.meals || a.name.localeCompare(b.name))
+  // Every food in a meal is one helping, since most recipes don't say how much. The pie behind a leaf counts the same way.
+  const shares = percents(groups.map((g) => sum.foods[g].reduce((n, f) => n + f.meals, 0)))
+  groups.forEach((g, i) => { sum.share[g] = shares[i] })
   return { ...sum, notCounted: [...new Set(sum.notCounted)], unknown: [...new Set(sum.unknown)] }
+}
+
+/** Whole percents that always add up to 100. What rounding down leaves over goes to whoever lost the most. */
+function percents(counts: number[]): number[] {
+  const all = counts.reduce((sum, n) => sum + n, 0)
+  if (!all) return counts.map(() => 0)
+  const exact = counts.map((n) => n / all * 100), whole = exact.map(Math.floor)
+  const left = 100 - whole.reduce((sum, n) => sum + n, 0)
+  const lost = (i: number) => exact[i] - whole[i]
+  for (const i of [...counts.keys()].sort((a, b) => lost(b) - lost(a)).slice(0, left)) whole[i]++
+  return whole
 }
 
 /** `of` lists the foods in a slice that holds more than one. */
@@ -249,10 +262,6 @@ export function slices(foods: { name: string; meals: number }[], most = 5): Slic
   const shown: { name: string; meals: number; of?: string[] }[] = rest.length
     ? [...foods.slice(0, most - 1), { name: 'everything else', of: rest.map((f) => f.name), meals: rest.reduce((sum, f) => sum + f.meals, 0) }] : foods
   const all = shown.reduce((sum, f) => sum + f.meals, 0)
-  const cut = shown.map(({ meals, ...food }): Slice => ({ ...food, part: meals / all, percent: Math.floor(meals / all * 100) }))
-  // Rounding down leaves a few percent over. They go to whoever lost the most, so it always adds up to 100.
-  const lost = (s: Slice) => s.part * 100 - s.percent
-  const left = 100 - cut.reduce((sum, s) => sum + s.percent, 0)
-  for (const s of [...cut].sort((a, b) => lost(b) - lost(a)).slice(0, left)) s.percent++
-  return cut
+  const percent = percents(shown.map((f) => f.meals))
+  return shown.map(({ meals, ...food }, i) => ({ ...food, part: meals / all, percent: percent[i] }))
 }

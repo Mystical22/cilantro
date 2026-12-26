@@ -15,30 +15,34 @@ const full = 43, wide = 216, tall = 280, boxWide = 74
 const across = (x: number) => `${(x + 8) / wide * 100}%`, down = (y: number) => `${(y + 8) / tall * 100}%`
 const image = (painted: string, height: number) => `data:image/svg+xml,${encodeURIComponent(gouache(painted, 4, wide * 3, height))}`
 
-/** A painted sprig with a leaf for each food group. A leaf fills its pale outline once every meal has had that food. */
-export function FoodSprig({ meals, had, foods }: Pick<Summary, 'meals' | 'had' | 'foods'>) {
+/**
+ * A painted sprig with a leaf for each food group. The biggest share fills its pale outline, and the rest are in
+ * proportion to it.
+ */
+export function FoodSprig({ share, foods }: Pick<Summary, 'share' | 'foods'>) {
   const [open, setOpen] = useState<Group>()
   const last = useRef<Group>(undefined)
   const picture = useMemo(() => {
+    const most = Math.max(...Object.values(share))
     const painted = twigs.map((d, i) => L(d, '#5f8f3c', i ? 4 : 5)).join('') + (Object.keys(leaves) as Group[]).map((g) => {
       const { x, y, turn, greens } = leaves[g]
-      return G(frond(0, 0, full, turn, '#d3deb9', '#a9bb88') + (had[g] ? frond(0, 0, full * Math.sqrt(had[g] / meals), turn, ...greens) : ''), `translate(${x} ${y})`)
+      return G(frond(0, 0, full, turn, '#d3deb9', '#a9bb88') + (share[g] ? frond(0, 0, full * Math.sqrt(share[g] / most), turn, ...greens) : ''), `translate(${x} ${y})`)
     }).join('')
     return image(painted, tall)
-  }, [meals, had.veggies, had.fruit, had.grains, had.protein, had.dairy])
+  }, [JSON.stringify(share)])
 
   if (open) return <LeafPie group={open} foods={foods[open]} sprig={picture} onBack={() => { last.current = open; setOpen(undefined) }} />
   return (
     <div className="sprig">
       <img src={picture} alt="" />
       {groups.map((g) => {
-        const { box: [left, top, label] } = leaves[g], percent = Math.round(had[g] / meals * 100)
+        const { box: [left, top, label] } = leaves[g]
         return (
-          <button key={g} disabled={!had[g]} onClick={() => setOpen(g)} className={g === 'dairy' ? 'crown' : undefined}
+          <button key={g} disabled={!foods[g].length} onClick={() => setOpen(g)} className={g === 'dairy' ? 'crown' : undefined}
             ref={(b) => { if (b && last.current === g) { last.current = undefined; b.focus({ preventScroll: true }) } }}
-            aria-label={`${g}, in ${percent}% of your meals${had[g] ? '. See which foods' : ''}`}
+            aria-label={`${g}, ${share[g]}% of what you ate${foods[g].length ? '. See which foods' : ''}`}
             style={{ left: across(left), top: down(top), width: `${boxWide / wide * 100}%`, height: g === 'dairy' ? `${(label - top) / tall * 100}%` : `calc(${(label - top) / tall * 100}% + 42px)` }}>
-            <b>{g}</b>{percent}%
+            <b>{g}</b>{share[g]}%
           </button>
         )
       })}
