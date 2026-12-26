@@ -199,7 +199,11 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .steps li::before { content: counter(step) '.'; font: 1.7rem/1 var(--serif); }
 .notes { white-space: pre-line; font: 1.3rem/1.4 var(--serif); max-width: 60ch; }
 .end { display: grid; justify-items: center; gap: 8px; }
-.undo { align-items: center; min-height: 44px; }
+.cooked { display: flex; align-items: stretch; justify-content: space-between; padding: 0; background: var(--leaf-light); color: var(--ink); }
+/* Only the Undo half can be pressed. */
+.cut.cooked:not(:disabled):is(:hover, :active) { background: var(--leaf-light); transform: none; cursor: default; }
+.cooked span { align-self: center; padding: 0 20px 0 26px; }
+.cooked button { min-width: 100px; padding: 0 26px 0 20px; background: var(--leaf); color: var(--white); font: inherit; }
 
 .sniff { display: grid; justify-items: center; gap: 18px; padding-top: 12px; }
 .sniff button { display: grid; justify-items: center; gap: 10px; width: 100%; padding: 18px; font: 1.6rem/1.15 var(--serif); letter-spacing: -0.02em; background: var(--white); clip-path: var(--cut); }

@@ -81,23 +81,22 @@ export function RecipePage({ id }: { id: string }) {
       {recipe.notes && <section className="side"><h2>Notes</h2><p className="notes">{recipe.notes}</p></section>}
 
       <div className="end">
-        <button className="cut" onClick={() => {
-          setBefore({ shelf: recipe.shelf, wasRanked: rank !== null })
-          change((b) => markCooked(b, id))
-          setNote('Marked as cooked today.')
-          if (!rank) startSniffTest()
-        }}>{words.cooked}</button>
+        {before ? (
+          <div className="cut cooked">
+            <span role="status">{words.cookedToday}</span>
+            <button onClick={() => { change((b) => undoCooked(b, id, before)); setBefore(undefined) }}>Undo</button>
+          </div>
+        ) : (
+          <button className="cut" onClick={() => {
+            setBefore({ shelf: recipe.shelf, wasRanked: rank !== null })
+            change((b) => markCooked(b, id))
+            if (!rank) startSniffTest()
+          }}>{words.cooked}</button>
+        )}
         {recipe.cookedOn.length > 0 && (!rank || others.length > 0) && (
           <button className="quiet" onClick={startSniffTest}>{rank ? words.rankAgain : words.rank}</button>
         )}
-        <div className="actions undo">
-          <p role="status" className="small">{note}</p>
-          {before && <button className="quiet" onClick={() => {
-            change((b) => undoCooked(b, id, before))
-            setBefore(undefined)
-            setNote('Undone.')
-          }}>Undo</button>}
-        </div>
+        <p role="status" className="small">{note}</p>
       </div>
 
       {open === 'edit' && <RecipeForm recipe={recipe} title="Edit recipe" onClose={close} />}
@@ -112,7 +111,7 @@ export function RecipePage({ id }: { id: string }) {
           <div className="rows">
             <button className="cut" disabled={task.isBusy} onClick={() => task.run(async () => { await sendFile(await drawCard(sized(recipe), photo)); close() })}>Send as a card</button>
             <button className="cut" disabled={task.isBusy} onClick={() => task.run(async () => {
-              if ((await sendText(shareText(sized(recipe)))) === 'copied') { setBefore(undefined); setNote('Copied, ready to paste.') }
+              if ((await sendText(shareText(sized(recipe)))) === 'copied') setNote('Copied, ready to paste.')
               close()
             })}>Send as text</button>
             {task.problem && <p role="alert">{task.problem}</p>}

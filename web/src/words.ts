@@ -53,6 +53,7 @@ export const words = {
   writeUp: 'Write up the recipe',
 
   cooked: 'I cooked a fresh batch',
+  cookedToday: 'Fresh batch cooked',
   rank: 'Do the sniff test',
   rankAgain: 'Redo the sniff test',
   compare: 'Which was more fragrant?',
