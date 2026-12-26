@@ -99,6 +99,7 @@ export const words = {
   photosStay: 'Meal photos stay on the device you added them on.',
   sync: { saving: 'Saving...', saved: 'Everything is saved to your account.', waiting: "You're offline. Changes are safe here and will save when you're back.", failed: '' },
   nutrition: 'Nutrition summary',
+  nutritionLeaf: 'Where the energy in your meals came from.',
   nutritionNote: 'Rough estimates from your ingredients, counting one serving for each meal you logged.',
   nutritionPortions: "Some ingredients don't say how much, so those are typical portions.",
   nutritionServings: 'These need a number of servings before they can be counted.',

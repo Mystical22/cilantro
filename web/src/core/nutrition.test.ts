@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as b from './book'
-import { inDish, inIngredient, summarize } from './nutrition'
+import { inDish, inIngredient, summarize, shares } from './nutrition'
 import { pantryNames } from './pantry'
 import { newRecipe } from './recipe'
 import { weekName, weekOf } from './days'
@@ -46,4 +46,13 @@ test("what's at home splits by space or comma", () => {
   expect(pantryNames('dragon fruit, eggs milk')).toEqual(['dragon fruit', 'eggs', 'milk'])
   expect(pantryNames('eggs noodles chicken stock bok choy cream cheese')).toEqual(['eggs', 'noodles', 'chicken stock', 'bok choy', 'cream cheese'])
   expect(pantryNames('  ')).toEqual([])
+})
+
+test('the shares are of the energy and always make 100', () => {
+  const of = (protein: number, carbs: number, fat: number, fiber: number) => shares({ calories: 0, protein, carbs, fat, fiber }).map((s) => s.percent)
+  expect(of(25, 25, 0, 0)).toEqual([50, 50, 0, 0])
+  expect(of(9, 0, 4, 0)).toEqual([50, 0, 50, 0])
+  expect(of(0, 20, 0, 20)).toEqual([0, 0, 0, 100])
+  for (const some of [of(1, 1, 1, 1), of(80, 251, 63, 29), of(33, 33, 14.67, 0)]) expect(some.reduce((a, b) => a + b)).toBe(100)
+  expect(of(0, 0, 0, 0)).toEqual([])
 })

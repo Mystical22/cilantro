@@ -82,7 +82,7 @@ Signing in with Google is optional and keeps one recipe book on several devices.
 
 ## Nutrition
 
-The diary adds up rough numbers for a week or a month from the ingredients (`web/src/core/nutrition.ts`). It counts one serving per logged meal, uses typical portions when a recipe has no amounts, and says what it left out.
+The diary shows where a week's or a month's energy came from (protein, carbs, fat, fiber) as a pie chart shaped like a cilantro leaf. It's a rough estimate from the ingredients (`web/src/core/nutrition.ts`, `web/src/LeafPie.tsx`). It counts one serving per logged meal, uses typical portions when a recipe has no amounts, and says what it left out.
 
 ## Servings and groceries
 

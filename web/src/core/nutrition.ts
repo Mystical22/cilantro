@@ -242,3 +242,18 @@ export function summarize(book: Book, days: string[]): Summary {
   }
   return { ...sum, noServings: [...new Set(sum.noServings)], notCounted: [...new Set(sum.notCounted)], unknown: [...new Set(sum.unknown)] }
 }
+
+export interface Share { name: 'protein' | 'carbs' | 'fat' | 'fiber'; part: number; percent: number }
+
+/** Where the energy came from, as parts of one whole. Fiber is counted apart from the other carbs. */
+export function shares({ protein, carbs, fat, fiber }: Nutrition): Share[] {
+  const energy = [['protein', protein * 4], ['carbs', Math.max(0, carbs - fiber) * 4], ['fat', fat * 9], ['fiber', fiber * 2]] as const
+  const all = energy.reduce((sum, [, e]) => sum + e, 0)
+  if (all <= 0) return []
+  const found = energy.map(([name, e]) => ({ name, part: e / all, percent: Math.floor(e / all * 100) }))
+  // Rounding leaves a few percent over: they go to whoever lost the most, so it always adds up to 100.
+  const left = 100 - found.reduce((sum, f) => sum + f.percent, 0)
+  const lost = (f: Share) => f.part * 100 - f.percent
+  for (const f of [...found].sort((a, b) => lost(b) - lost(a)).slice(0, left)) f.percent++
+  return found
+}

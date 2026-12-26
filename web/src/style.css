@@ -10,6 +10,11 @@
   --leaf: #2f5a2e;
   --leaf-light: #dfe8c9;
   --tomato: #b23a25;
+  /* Slices of the leaf chart, checked to stay apart for color blind eyes. */
+  --protein: var(--tomato);
+  --carbs: #5f9a3a;
+  --fat: #e8a93a;
+  --fiber: #3f63a8;
   --serif: 'Newsreader Variable', Georgia, serif;
   --sans: 'Instrument Sans Variable', system-ui, sans-serif;
   --cut: polygon(0 3px, 100% 0, calc(100% - 3px) calc(100% - 2px), 3px 100%);
@@ -379,12 +384,21 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .dishes > span { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; line-height: 1.25; overflow-wrap: anywhere; }
 .dishes .drawing { width: 56px; height: 56px; }
 .nutrition { display: grid; gap: 18px; }
-.nutrition .big b { font: 2.8rem/1 var(--serif); letter-spacing: -0.03em; }
-.nutrition table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-.nutrition tr { border-bottom: 1px solid var(--grid); }
-.nutrition th { font-weight: 400; text-align: left; }
-.nutrition th, .nutrition td { padding: 11px 0; }
-.nutrition td, .nutrition thead th { text-align: right; }
+.leaf-pie { display: grid; justify-items: center; gap: 14px; }
+.leaf-pie svg { width: 100%; max-width: 350px; overflow: visible; }
+.leaf-pie .slice { stroke: var(--paper); stroke-width: 2; stroke-linejoin: round; }
+.leaf-pie .stem { fill: none; stroke: var(--leaf); stroke-width: 7; stroke-linecap: round; }
+.leaf-pie .veins { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linecap: round; opacity: 0.22; pointer-events: none; }
+.leaf-pie text { fill: var(--white); font-size: 17px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.leaf-pie text.fat { fill: var(--ink); }
+.leaf-pie .protein { --slice: var(--protein); } .leaf-pie .carbs { --slice: var(--carbs); }
+.leaf-pie .fat { --slice: var(--fat); } .leaf-pie .fiber { --slice: var(--fiber); }
+.leaf-pie .slice { fill: var(--slice); }
+.leaf-pie ul { width: 100%; padding: 0; list-style: none; }
+.leaf-pie li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--grid); }
+.leaf-pie li i { width: 16px; height: 16px; background: var(--slice); clip-path: var(--cut); }
+.leaf-pie li span { text-transform: capitalize; }
+.leaf-pie li b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .nutrition thead th { font-size: 0.9375rem; color: var(--soft); }
 .day { scroll-margin-bottom: 90px; }
 .day h3 { margin-top: 14px; }

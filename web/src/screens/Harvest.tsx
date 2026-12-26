@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { deleteMeal, earlierPhotos, findRecipe, isPhotoUsed, logMeal, mealsOn, planOn, saveRecipe, type Meal } from '../core/book'
 import { addDays, dateOf, longDay, monthGrid, today, weekName, weekOf } from '../core/days'
-import { nutrients, summarize } from '../core/nutrition'
+import { shares, summarize } from '../core/nutrition'
 import { newId, newRecipe } from '../core/recipe'
 import { CutOut, isCutOut, openPhoto, save as savedPicture } from '../CutOut'
+import { LeafPie } from '../LeafPie'
 import { deletePhoto, savePhoto, usePhoto } from '../photos'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
@@ -132,17 +133,13 @@ export function Harvest() {
 function NutritionSummary({ period, days, onClose }: { period: string; days: string[]; onClose: () => void }) {
   const { book } = useStore()
   const sum = summarize(book, days)
-  const show = (n: typeof nutrients[number], by: number) => `${Math.round(sum.total[n] / by).toLocaleString()}${n === 'calories' ? '' : ' g'}`
   return (
     <Sheet title={words.nutrition} dismiss="Done" onClose={onClose}>
       <div className="nutrition">
         <h3>{period}</h3>
         {sum.counted > 0 ? <>
-          <p className="big"><b>{show('calories', sum.days)}</b> calories a day, on average</p>
-          <table>
-            <thead><tr><th><span className="sr">Nutrient</span></th><th scope="col">Per day</th><th scope="col">Total</th></tr></thead>
-            <tbody>{nutrients.map((n) => <tr key={n}><th scope="row">{n[0].toUpperCase() + n.slice(1)}</th><td>{show(n, sum.days)}</td><td>{show(n, 1)}</td></tr>)}</tbody>
-          </table>
+          <p>{words.nutritionLeaf}</p>
+          <LeafPie shares={shares(sum.total)} />
           <p className="small">From {sum.counted} {sum.counted === 1 ? 'meal' : 'meals'} on {sum.days} {sum.days === 1 ? 'day' : 'days'}. {words.nutritionNote} {sum.isRough && words.nutritionPortions}</p>
         </> : !sum.noServings.length && <p>{words.nutritionEmpty}</p>}
         {sum.noServings.length > 0 && <p>{words.nutritionServings}</p>}
