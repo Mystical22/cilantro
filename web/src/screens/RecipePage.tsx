@@ -4,6 +4,7 @@ import { answer, opponent, startRanking } from '../core/ranker'
 import { missing } from '../core/pantry'
 import { scaleIngredient, sized, sizes } from '../core/scale'
 import { facts, needsRecipe, shareText } from '../core/recipe'
+import { useSteps } from '../cooking'
 import { leaf } from '../paint/sprig.js'
 import { usePhoto } from '../photos'
 import { DishPicture, IngredientDrawing } from '../pictures'
@@ -26,6 +27,9 @@ export function RecipePage({ id }: { id: string }) {
   /** How things were before it was marked as cooked. */
   const [before, setBefore] = useState<Parameters<typeof undoCooked>[2]>()
   const [hasUndone, setHasUndone] = useState(false)
+  const [done, setDone] = useSteps(id)
+  /** What was crossed off before cooking cleared it, in case that's undone. */
+  const wasDone = useRef<string[]>([])
   const soon = useRef(0)
   useEffect(() => () => clearTimeout(soon.current), [])
   const task = useTask()
@@ -83,7 +87,21 @@ export function RecipePage({ id }: { id: string }) {
           </section>
         )}
         {recipe.steps.length > 0 && (
-          <section className="steps"><h2>Steps</h2><ol>{recipe.steps.map((x, i) => <li key={i}>{x}</li>)}</ol></section>
+          <section className="steps">
+            <div className="steps-top">
+              <h2>Steps</h2>
+              {done.length > 0 && <button className="quiet" onClick={() => setDone([])}>Start over</button>}
+            </div>
+            <ol>{recipe.steps.map((x, i) => {
+              const step = `${i + 1}. ${x}`
+              return (
+                <li key={i}><label>
+                  <input type="checkbox" checked={done.includes(step)} onChange={(e) => setDone(e.target.checked ? [...done, step] : done.filter((d) => d !== step))} />
+                  <b>{i + 1}.</b><p><span>{x}</span></p>
+                </label></li>
+              )
+            })}</ol>
+          </section>
         )}
       {recipe.notes && <section className="side"><h2>Notes</h2><p className="notes">{recipe.notes}</p></section>}
 
@@ -101,6 +119,7 @@ export function RecipePage({ id }: { id: string }) {
                 clearTimeout(soon.current)
                 change((b) => undoCooked(b, id, before))
                 setBefore(undefined)
+                setDone(wasDone.current)
                 setHasUndone(true)
               }}>Undo</button>
             </div>
@@ -108,6 +127,8 @@ export function RecipePage({ id }: { id: string }) {
             <button className={`cut ${hasUndone ? 'undone' : ''}`} onClick={() => {
               setBefore({ shelf: recipe.shelf, wasRanked: rank !== null })
               change((b) => markCooked(b, id))
+              wasDone.current = done
+              setDone([])
               // The leaves get a moment before the question comes up.
               if (!rank) soon.current = window.setTimeout(startSniffTest, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1000)
             }}>{words.cooked}</button>
