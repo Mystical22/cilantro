@@ -140,7 +140,6 @@ function NutritionSummary({ period, days, onClose }: { period: string; days: str
         {sum.meals > 0 ? <>
           <p>{words.nutritionLeaf}</p>
           <FoodSprig meals={sum.meals} had={sum.had} />
-          <p className="small">{words.nutritionNote(sum.meals)}</p>
         </> : <p>{words.nutritionEmpty}</p>}
         {sum.notCounted.length > 0 && <p className="small">Not counted, no ingredients to go by: {sum.notCounted.join(', ')}.</p>}
         {sum.unknown.length > 0 && <p className="small">Left out, not sure what's in them: {sum.unknown.join(', ')}.</p>}
