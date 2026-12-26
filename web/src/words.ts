@@ -35,7 +35,7 @@ export const words = {
   startFresh: 'Clear the bed',
   clearSamples: 'Compost the samples?',
 
-  help: 'What can Cilantro do?',
+  help: 'How to use',
   add: 'Plant a recipe',
   tidyTitle: 'Toss it all in',
   tidyHint: "Paste a recipe, a caption, or a link to a reel or a Short. To say it instead, tap the mic on your phone's keyboard.",
