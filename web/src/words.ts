@@ -48,7 +48,7 @@ export const words = {
   tidyHint: "Paste a recipe, a caption, or a link to a reel or a Short. To say it instead, tap the mic on your phone's keyboard.",
   tidyExample: 'Boil 200g spaghetti, then melt 3 tbsp butter with 2 cloves garlic...',
   addPicture: 'Add a picture of the recipe',
-  pictureHint: 'A screenshot or a cookbook page. It gets read on your device. Handwriting is hit or miss.',
+  pictureHint: 'A screenshot or a cookbook page. It gets read on your device. Neat handwriting works too.',
   reading: 'Reading between the leaves...',
   checkPicture: 'Pictures can be misread, amounts most of all. Check these against yours.',
   noIngredients: "Read the picture, but couldn't spot the ingredients. Tidy up the text above, then trim it.",

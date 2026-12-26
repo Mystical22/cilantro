@@ -1,7 +1,8 @@
 import core from 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url'
 import workerPath from 'tesseract.js/dist/worker.min.js?url'
 import english from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url'
-import { findColumns, joinLines, type Line, type Word } from './core/scan'
+import { bestLines, looksHandwritten } from './core/handwriting'
+import { dropPhone, findColumns, joinLines, joinPages, type Line, type Word } from './core/scan'
 
 /**
  * Reads the words in pictures of a recipe, on this device. The reader is a few MB,
@@ -10,7 +11,7 @@ import { findColumns, joinLines, type Line, type Word } from './core/scan'
 export async function readPictures(files: File[], onProgress: (part: number) => void): Promise<string> {
   const pictures = []
   for (const file of files) pictures.push(await prepare(file))
-  let done = 0
+  let done = 0, shown = 0
   const { createWorker } = await import('tesseract.js')
   // It never answers when it can't start, so its error is raced against it.
   let fail = (_: Error) => {}
@@ -20,7 +21,7 @@ export async function readPictures(files: File[], onProgress: (part: number) => 
     workerPath, corePath: core, workerBlobURL: false, cacheMethod: 'none',
     // It adds "/eng.traineddata.gz" to this, which the "?" keeps out of the way.
     langPath: `${english}?file=`,
-    logger: (m) => { if (m.status === 'recognizing text') onProgress(Math.min(0.99, (done + m.progress) / pictures.length)) },
+    logger: (m) => { if (m.status === 'recognizing text') onProgress(shown = Math.max(shown, Math.min(0.99, (done + m.progress) / pictures.length))) },
     errorHandler: () => fail(new Error("The picture reader couldn't start. Check your connection and try again.")),
   })])
   try {
@@ -33,10 +34,27 @@ export async function readPictures(files: File[], onProgress: (part: number) => 
     const pages: string[] = []
     for (const picture of pictures) {
       let { blocks, turn } = await read(picture, true)
+      const shape = picture.height / picture.width
+      blocks = dropPhone(blocks, shape)
+      if (looksHandwritten(blocks.flat())) {
+        const straight = part(picture, 0, 0, picture.width, picture.height, turn)
+        const heights = blocks.flat().map((l) => l.y1 - l.y0).sort((a, b) => a - b), tall = heights[heights.length >> 1]
+        const readings = []
+        // No one size suits every hand, so it's read at a few.
+        for (const size of [30, 38, 48, 62]) {
+          const scale = Math.min(1, size / tall)
+          const back = (n: number) => n / scale
+          const lines = (await read(inkOnly(straight, scale, tall))).blocks.flat()
+          readings.push(lines.map((l) => ({ ...l, x0: back(l.x0), x1: back(l.x1), y0: back(l.y0), y1: back(l.y1) })))
+        }
+        pages.push(bestLines(readings))
+        done++
+        continue
+      }
       if (findColumns(blocks.flat())) {
         // Straight first, then one column at a time.
         const straight = part(picture, 0, 0, picture.width, picture.height, turn)
-        blocks = (await read(straight)).blocks
+        blocks = dropPhone((await read(straight)).blocks, shape)
         const columns = findColumns(blocks.flat())
         if (columns) {
           const { x, top } = columns, from = Math.max(0, top - 12), { width, height } = straight
@@ -50,7 +68,7 @@ export async function readPictures(files: File[], onProgress: (part: number) => 
       pages.push(joinLines(blocks.filter((b) => b.length)))
       done++
     }
-    return pages.filter(Boolean).join('\n')
+    return joinPages(pages)
   } finally {
     await reader.terminate()
   }
@@ -68,6 +86,51 @@ function part(from: HTMLCanvasElement, x: number, y: number, width: number, heig
   c.rotate(turn)
   c.drawImage(from, -canvas.width / 2 - x, -canvas.height / 2 - y)
   return canvas
+}
+
+/** Leaves out the lines on the paper, and makes thin pen strokes thicker. */
+function inkOnly(from: HTMLCanvasElement, scale: number, tall: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(from.width * scale)
+  canvas.height = Math.round(from.height * scale)
+  const full = part(from, 0, 0, from.width, from.height), f = full.getContext('2d')!
+  const pixels = f.getImageData(0, 0, full.width, full.height), { data } = pixels
+  const counts = new Uint32Array(256)
+  for (let i = 0; i < data.length; i += 4) counts[data[i]]++
+  // The darkest half a percent is ink, even in pencil.
+  let ink = 0
+  for (let seen = 0; ink < 200 && seen < data.length / 4 / 200; ink++) seen += counts[ink]
+  const low = ink + (235 - ink) * 0.4, high = ink + (235 - ink) * 0.68
+  for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = ((data[i] - low) / (high - low)) * 255
+  dropRules(data, full.width, full.height, tall)
+  f.putImageData(pixels, 0, 0)
+  const c = canvas.getContext('2d')!
+  c.fillStyle = '#fff'
+  c.fillRect(0, 0, canvas.width, canvas.height)
+  c.imageSmoothingQuality = 'high'
+  c.globalCompositeOperation = 'darken'
+  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) c.drawImage(full, x, y, canvas.width, canvas.height)
+  return canvas
+}
+
+/** Dark rules survive the cleanup, so anything long, thin and straight goes. Strokes that cross one stay. */
+function dropRules(data: Uint8ClampedArray, width: number, height: number, tall: number) {
+  const dark = new Uint8Array(width * height)
+  for (let i = 0; i < dark.length; i++) dark[i] = data[i * 4] < 190 ? 1 : 0
+  const wipe = (along: number, across: number, length: number, breadth: number) => {
+    for (let row = 0; row < breadth; row++) for (let at = 0, from = 0; at <= length; at++) {
+      if (at < length && dark[row * across + at * along]) continue
+      if (at - from > tall * 2.5) for (let n = from; n < at; n++) {
+        let top = row, end = row
+        while (top > 0 && dark[(top - 1) * across + n * along]) top--
+        while (end < breadth - 1 && dark[(end + 1) * across + n * along]) end++
+        if (end - top < Math.max(6, tall * 0.14)) for (let r = top; r <= end; r++) data.fill(255, (r * across + n * along) * 4, (r * across + n * along) * 4 + 3)
+      }
+      from = at + 1
+    }
+  }
+  wipe(1, width, width, height)
+  wipe(width, 1, height, width)
 }
 
 /** Takes shadows off a photo: every spot is compared with how bright the paper is around it. */

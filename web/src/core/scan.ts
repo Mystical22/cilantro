@@ -11,7 +11,8 @@ const heading = /^\W*(?:ingredients?|steps?|instructions?|directions?|method|pre
 const mend = (text: string) => text.trim().replace(/\s+/g, ' ').replace(bullet, '• ')
   .replace(/(?<![\d/.])([1-9])(1\/[2348]|2\/3|3\/[48])(?!\d)/g, '$1 $2')
   .replace(/(\d)(?=[a-z]{3,})/gi, '$1 ')
-  .replace(/\s+[#&@*~|_=]+$/, '')
+  .replace(/\s+[#&@*~|_=+"“”‘’']+$/, '')
+  .replace(/\bthsp\b/gi, 'tbsp')
 
 /**
  * Puts the lines of a picture back together. A sentence that wraps onto the next line
@@ -36,6 +37,40 @@ export function joinLines(blocks: Line[][]): string {
     })
     return joined.join('\n')
   }).filter(Boolean).join('\n')
+}
+
+/** Buttons and labels around a post. */
+const appWords = /\bfollow(?:ing)?\W*$|\b(?:join the conversation|add a comment|view all \d*\s*comments?|view replies|see translation|liked by|original audio|send message)\b|^\W*(?:[\d,.]+[km]?\s+(?:likes?|views?|comments?)|reply|posts|reels|comments|for you)\W*$/i
+const clock = /^\W*\d{1,2}:\d{2}\b/
+
+/**
+ * Leaves out what a phone puts around a recipe: the clock, the app's buttons, and marks
+ * that were really part of a photo. `shape` is how many times taller than wide the picture is.
+ */
+export function dropPhone(blocks: Line[][], shape: number): Line[][] {
+  const all = blocks.flat(), sure = all.filter((l) => l.sureness >= 85 && l.words.length > 1 && !appWords.test(l.text) && !clock.test(l.text))
+  if (!sure.length || (shape < 1.9 && !all.some((l) => appWords.test(l.text)))) return blocks
+  const top = Math.min(...sure.map((l) => l.y0)), bottom = Math.max(...sure.map((l) => l.y1))
+  return blocks.map((b) => b
+    .filter((l) => !appWords.test(l.text) && (l.sureness >= 85 || (l.y1 > top && l.y0 < bottom)) && !(clock.test(l.text) && l.y0 <= top))
+    // Captions start with the name of whoever posted them.
+    .map((l) => (/^@[\w.]+\s+\S/.test(l.text) ? { ...l, text: l.text.replace(/^@[\w.]+\s+/, ''), words: l.words.slice(1) } : l)))
+    .filter((b) => b.length)
+}
+
+/** Joins pages. Screenshots of a long caption overlap, so lines at the end of one can start the next. */
+export function joinPages(pages: string[]): string {
+  const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  return pages.filter(Boolean).reduce<string[]>((before, page) => {
+    const next = page.split('\n')
+    for (let n = Math.min(before.length, next.length); n > 0; n--) {
+      const end = before.slice(-n)
+      // The last line may have been cut off by the bottom of the screen.
+      const cut = n > 1 && next[n - 1].startsWith(end[n - 1])
+      if (end.every((l, i) => same(l, next[i]) || (cut && i === n - 1)) && end.join('').length > 11) return [...before.slice(0, -n), ...next]
+    }
+    return [...before, ...next]
+  }, []).join('\n')
 }
 
 const justAnAmount = /^[\d\s./½¼¾⅓⅔⅛-]+(?:g|kg|ml|l|oz|lbs?|cups?|tbsp|tsp|tablespoons?|teaspoons?)?\.?$/i

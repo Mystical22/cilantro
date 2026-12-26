@@ -107,6 +107,9 @@ export function tidy(pasted: string, title = ''): Recipe {
       notes.length = 0
     }
   }
+  // "These puff pastry trees are one of my favorites" says what it is.
+  const named = notes[0]?.match(/^(?:these|this|my|our)\s+((?:[\p{L}'’&-]+\s+){1,6}?)(?:is|are|was|were|has|have)\b/iu)?.[1].trim()
+  if (!recipe.title && named && !/^(?:recipe|one|dish|video|week|year)s?$/i.test(named)) recipe.title = named[0].toUpperCase() + named.slice(1)
   recipe.notes = notes.join('\n')
   if (!recipe.title && recipe.source === 'instagram') recipe.title = 'Instagram reel'
   if (recipe.source !== 'own') recipe.shelf = 'wantToTry'
