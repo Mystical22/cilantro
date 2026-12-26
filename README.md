@@ -40,7 +40,7 @@ Colors and fonts are all in `web/src/style.css` (app: `Cilantro/Theme.swift`), b
 
 The iPhone app still has the older dark look.
 
-The drawings are code, in `web/art/draw.js`. After changing one, run `python3 web/art/render.py` (needs Chrome and Pillow). `web/src/core/pictures.ts` picks the drawing for an ingredient.
+The drawings are code, in `web/art/draw.js`. After changing one, run `python3 web/art/render.py` (needs Chrome and Pillow). `web/src/core/pictures.ts` picks the drawing for an ingredient. `web/src/core/household.ts` does the same for paper towels, soap and other things that aren't food. Anything without a drawing gets a cilantro leaf.
 
 ## Paintings of new recipes
 

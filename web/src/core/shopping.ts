@@ -1,3 +1,4 @@
+import { householdDrawing } from './household'
 import { covers, missing, pantryItems, words } from './pantry'
 import type { Recipe } from './recipe'
 
@@ -105,18 +106,19 @@ export const aisles = ['Produce', 'Meat and fish', 'Dairy and eggs', 'Bakery', '
 
 /** Checked in order, so "peanut butter" is Pantry before "butter" is Dairy. */
 const shelves: [string, string][] = [
-  ['Frozen', 'frozen'],
-  ['Pantry', 'peanut butter|almond butter|coconut milk|soy sauce|fish sauce|oyster sauce|hot sauce|tomato paste|tomato sauce|chili oil|garlic powder|onion powder|chickpea|baking'],
+  ['Frozen', 'frozen|ice ?cream|gelato|sorbet|popsicle'],
+  ['Pantry', '(?:\\w+ )?(?:broth|stock)\\b|(?:orange|apple|grape|tomato|pineapple|mango) juice|jam\\b|jelly|chips|peanut butter|almond butter|coconut milk|soy sauce|fish sauce|oyster sauce|hot sauce|tomato paste|tomato sauce|chili oil|garlic powder|onion powder|chickpea|baking'],
   ['Dairy and eggs', 'egg|milk|butter|cheese|yogurt|cream|parmesan|mozzarella|feta|ghee'],
-  ['Meat and fish', 'chicken|beef|pork|steak|turkey|bacon|sausage|lamb|mince|salmon|cod|tuna|shrimp|prawn|fish|ham'],
+  ['Meat and fish', 'chicken|beef|pork|steak|turkey|bacon|sausage|lamb|mince|salmon|cod\\b|tuna|shrimp|prawn|fish|ham\\b'],
   ['Bakery', 'bread|bun|bagel|tortilla|pita|baguette|naan'],
-  ['Pantry', 'flour|sugar|rice|pasta|noodle|spaghetti|oat|bean|lentil|oil|vinegar|sauce|miso|honey|syrup|chocolate|cocoa|vanilla|spice|cumin|paprika|cinnamon|salt|pepper flake|seed|nut|stock|broth|hummus|crumb|yeast|starch|matcha|tea|crispy'],
-  ['Produce', 'lettuce|tomato|cucumber|onion|scallion|garlic|ginger|carrot|cabbage|spinach|kale|potato|avocado|corn|cilantro|parsley|basil|chive|mint|herb|lemon|lime|orange|apple|banana|berr|pepper|jalape|chili|mushroom|broccoli|bok choy|celery|zucchini|eggplant|edamame|tofu|pumpkin|mango|sprout|dill'],
+  ['Pantry', 'flour|sugar|rice|pasta|noodle|spaghetti|oat|bean|lentil|oil|vinegar|sauce|miso|honey|syrup|chocolate|cocoa|vanilla|spice|cumin|paprika|cinnamon|salt|pepper flake|seed|nut|stock|broth|hummus|crumb|yeast|starch|matcha|teas?\\b|crispy|coffee|espresso|cereal|granola|cracker|cookie|candy|mayo|mustard|ketchup|salsa|olives|soda|cola\\b|seltzer|juice|wine\\b|beer|water\\b|popcorn|pretzel'],
+  ['Produce', 'lettuce|tomato|cucumber|onion|scallion|garlic|ginger|carrot|cabbage|spinach|kale|potato|avocado|corn|cilantro|parsley|basil|chive|mint|herb|lemon|lime|orange|apple|banana|berr|pepper|jalape|chili|mushroom|broccoli|bok choy|celery|zucchini|eggplant|edamame|tofu|pumpkin|mango|sprout|dill|cauliflower|asparagus|radish|beet|turnip|green bean|grape|peach|nectarine|apricot|plum|pear|pineapple|watermelon|melon|cantaloupe|kiwi|coconut|papaya|squash|leek|shallot|lettuce|salad'],
 ]
 const shelfPatterns = shelves.map(([aisle, list]) => [aisle, new RegExp(`\\b(${list})`, 'i')] as const)
 
 export function aisleOf(name: string): string {
-  if (/\beggplant/i.test(name)) return 'Produce'
+  if (householdDrawing(name)) return 'Other'
+  if (/\b(?:eggplant|green beans?)/i.test(name)) return 'Produce'
   return shelfPatterns.find(([, pattern]) => pattern.test(name))?.[0] ?? 'Other'
 }
 

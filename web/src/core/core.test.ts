@@ -191,7 +191,19 @@ test('grocery names drop prep notes and amounts read well', () => {
 
 test('drawings match ingredients and dishes', () => {
   const found = ['2 tbsp smooth peanut butter', '3 tbsp butter', '1/4 tsp baking powder', '1 eggplant', '2 eggs', 'sesame seeds', '1 tbsp veg oil', 'rice', 'red onion', 'foil'].map(drawingOf)
-  expect(found).toEqual(['peanutbutter', 'butter', 'baking', 'cabbage', 'egg', 'seeds', 'oil', 'rice', 'redonion', 'jar'])
+  expect(found).toEqual(['peanutbutter', 'butter', 'baking', 'eggplant', 'egg', 'seeds', 'oil', 'rice', 'redonion', 'foil'])
+  const drawn = (list: string) => Object.fromEntries(list.split(', ').map((n) => [n, drawingOf(n)]))
+  expect(drawn('paper towels, toilet paper, dish soap, hand soap, shampoo, sponges, trash bags, cat food, AA batteries, laundry detergent, paper plates, toothbrush, parchment paper, dishwasher tablets, baby wipes')).toEqual({
+    'paper towels': 'papertowels', 'toilet paper': 'toiletpaper', 'dish soap': 'dishsoap', 'hand soap': 'pumpbottle', shampoo: 'pumpbottle', sponges: 'sponge', 'trash bags': 'trashbags', 'cat food': 'petfood',
+    'AA batteries': 'battery', 'laundry detergent': 'detergent', 'paper plates': 'd_plate', toothbrush: 'toothpaste', 'parchment paper': 'foil', 'dishwasher tablets': 'detergent', 'baby wipes': 'tissues',
+  })
+  expect(drawn('sparkling water, coffee beans, orange juice, 1/4 cup lemon juice, chicken broth, baking soda, chocolate chips, tortilla chips, red wine vinegar, red wine, green beans, coconut milk, ice cream, tea bags, green tea, butternut squash, 1 teaspoon xanthan gum, 1/2 cup water, eggplant, sponge cake, olive oil, birthday card')).toEqual({
+    'sparkling water': 'soda', 'coffee beans': 'coffee', 'orange juice': 'juice', '1/4 cup lemon juice': 'lemon', 'chicken broth': 'broth', 'baking soda': 'baking', 'chocolate chips': 'chocolate', 'tortilla chips': 'chips',
+    'red wine vinegar': 'vinegar', 'red wine': 'wine', 'green beans': 'greenbeans', 'coconut milk': 'milk', 'ice cream': 'icecream', 'tea bags': 'matcha', 'green tea': 'matcha', 'butternut squash': 'pumpkin',
+    '1 teaspoon xanthan gum': 'leaf', '1/2 cup water': 'water', eggplant: 'eggplant', 'sponge cake': 'd_cake', 'olive oil': 'oil', 'birthday card': 'leaf',
+  })
+  expect(['paper towels', 'cat food', 'shaving cream', 'dish soap', 'chicken broth', 'grapes', 'coffee', 'ice cream', 'green beans', 'eggplant'].map(aisleOf)).toEqual(
+    ['Other', 'Other', 'Other', 'Other', 'Pantry', 'Produce', 'Pantry', 'Frozen', 'Produce', 'Produce'])
   const dishes = ['Stir fry tomato and egg', 'Matcha white chocolate cookies', '123 mug cake', 'Tang yuan', 'Tofu choco mousse', 'Tofu ginger sesame salad', 'Baked yogurt bars', 'Mystery'].map(drawingOfDish)
   expect(dishes).toEqual(['d_tomatoegg', 'd_matchacookies', 'd_mug', 'd_soup', 'd_mousse', 'd_salad', 'd_bars', 'd_plate'])
 })
