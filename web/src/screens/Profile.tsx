@@ -4,6 +4,7 @@ import { isSample } from '../samples'
 import { useStore } from '../store'
 import { Back, Confirm, useTask } from '../ui'
 import { words } from '../words'
+import { Drawing } from '../pictures'
 import { Backup } from './Backup'
 import { SignIn } from './SignIn'
 
@@ -57,7 +58,7 @@ export function Profile() {
   const own = book.recipes.filter((r) => !isSample(r))
   return (
     <>
-      <h1>{words.profile}</h1>
+      <header className="me"><Drawing name="portrait" /><h1>{words.profile}</h1></header>
       <dl className="counts">
         {([['Recipes', own.filter((r) => r.shelf === 'mine').length], ['Want to try', own.filter((r) => r.shelf === 'wantToTry').length], ['Meals logged', book.meals.filter((m) => !m.recipeId?.startsWith('sample-')).length]] as const).map(([name, count]) => (
           <div key={name}><dt>{name}</dt><dd>{count}</dd></div>

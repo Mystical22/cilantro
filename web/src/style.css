@@ -241,6 +241,8 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .welcome-title h1 { font-size: clamp(1.5rem, 8vw, 5rem); }
 .enter { flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
 .enter svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.me { display: flex; align-items: center; gap: 18px; }
+.me .drawing { flex: none; width: clamp(84px, 22vw, 128px); height: clamp(84px, 22vw, 128px); }
 .who { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 560px; }
 .who p { min-width: 0; overflow-wrap: anywhere; }
 .who .quiet { flex: none; }
