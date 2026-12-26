@@ -105,7 +105,7 @@ export function Privacy() {
         <p>Your profile has a Delete account button. It deletes your account and the book in it right away. Recipes on your devices stay until you delete them there.</p>
         <h2>Other sites</h2>
         <p>When you paste a YouTube link, Cilantro asks YouTube for that video's details. There are no ads and no tracking.</p>
-        {words.contactLink && <p>A message sent from your profile goes through Formspree, a form service, to the person who runs Cilantro. It has what you typed, and your email address only if you add it.</p>}
+        {words.contactLink && <p>A message sent from your profile is emailed through Google to the person who runs Cilantro. It has what you typed, and your email address only if you add it.</p>}
       </div>
     </>
   )

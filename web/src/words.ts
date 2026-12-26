@@ -117,10 +117,10 @@ export const words = {
   messageLabel: 'Message',
   messageEmail: 'Your email, if you want a reply',
   messageSent: 'Sent',
-  messageThanks: 'Thanks for helping Cilantro grow.',
+  messageThanks: 'Thanks for keeping us fragrant.',
   messageOffline: "You're offline. Try again when you're back.",
   messageFailed: "It didn't send. Try again in a moment.",
-  /** The form's address at Formspree, like https://formspree.io/f/abcdwxyz. The section stays hidden without it. */
+  /** Where email-me.gs is deployed, like https://script.google.com/macros/s/…/exec. The section stays hidden without it. */
   contactLink: '',
   signInTitle: 'Put down roots',
   accountTitle: 'Your roots',
