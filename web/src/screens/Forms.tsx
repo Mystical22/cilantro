@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { saveRecipe } from '../core/book'
-import { entries, newRecipe, sourceOf, videoIdIn, webLink, type Recipe } from '../core/recipe'
+import { entries, newRecipe, readVibe, sourceOf, vibesIn, videoIdIn, webLink, type Recipe } from '../core/recipe'
 import { tidy } from '../core/tidy'
-import { change } from '../store'
+import { change, useStore } from '../store'
 import { go, Sheet, useTask, VibePicker } from '../ui'
 import { readPictures } from '../scan'
 import { lookUpVideo, type Video } from '../video'
 import { words } from '../words'
 
 export function RecipeForm({ recipe, title, pictures = [], onClose }: { recipe: Recipe; title: string; pictures?: File[]; onClose: (saved?: Recipe) => void }) {
+  const { book } = useStore()
   const [draft, setDraft] = useState(recipe)
   const [ingredients, setIngredients] = useState(recipe.ingredients.join('\n'))
   const [steps, setSteps] = useState(recipe.steps.join('\n'))
@@ -18,14 +19,17 @@ export function RecipeForm({ recipe, title, pictures = [], onClose }: { recipe: 
   const [problem, setProblem] = useState('')
   const set = (fields: Partial<Recipe>) => setDraft({ ...draft, ...fields })
 
-  function save(event: React.FormEvent) {
+  function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!draft.title.trim()) return setProblem('Give it a name first.')
     const url = webLink(link)
     if (link.trim() && !url) return setProblem('That link needs to start with https://')
     const restaurant = draft.restaurant.trim()
+    // A new category that's typed but not added yet still counts.
+    const typed = readVibe(String(new FormData(event.currentTarget).get('vibe') ?? ''), vibesIn([...book.recipes, draft]))
     const saved: Recipe = {
       ...draft,
+      vibes: typed && !draft.vibes.includes(typed) ? [...draft.vibes, typed] : draft.vibes,
       title: draft.title.trim(),
       minutes: Number(minutes) > 0 ? Math.round(Number(minutes)) : null,
       makes: Number(makes) > 0 ? Number(makes) : null,

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { findRecipe, rankOf, saveRecipe, timesPlanned } from './core/book'
 import { addToGroceries, moreEaters } from './core/groceries'
 import { missing } from './core/pantry'
-import { facts, vibes, type Recipe, type Vibe } from './core/recipe'
+import { facts, readVibe, vibesIn, type Recipe, type Vibe } from './core/recipe'
 import { DishPicture } from './pictures'
 import { change, useStore } from './store'
 import { words } from './words'
@@ -66,12 +66,33 @@ export function useTask() {
 }
 
 export function VibePicker({ value, onChange }: { value: Vibe[]; onChange: (vibes: Vibe[]) => void }) {
+  const { book } = useStore()
+  // Ones added here stay on show if they're switched off again.
+  const [added, setAdded] = useState(value)
+  const [isAdding, setIsAdding] = useState(false)
+  const all = vibesIn([...book.recipes, { vibes: added }, { vibes: value }])
+  function add(text: string) {
+    setIsAdding(false)
+    const vibe = readVibe(text, all)
+    if (!vibe) return
+    setAdded([...added, vibe])
+    if (!value.includes(vibe)) onChange([...value, vibe])
+  }
   return (
     <div className="chips" role="group" aria-label="Vibe">
-      {vibes.map((v) => (
+      {all.map((v) => (
         <button key={v} type="button" className="chip" aria-pressed={value.includes(v)}
           onClick={() => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v])}>{v}</button>
       ))}
+      {isAdding ? (
+        // Named so the form can still pick it up when Save is tapped halfway through.
+        <input name="vibe" className="new-chip" autoFocus autoCapitalize="none" maxLength={24} aria-label={words.newVibe} placeholder={words.vibeExample}
+          onBlur={(e) => add(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); add(e.currentTarget.value) }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.value = ''; setIsAdding(false) }
+          }} />
+      ) : <button type="button" className="chip add" onClick={() => setIsAdding(true)}>+ {words.addVibe}</button>}
     </div>
   )
 }

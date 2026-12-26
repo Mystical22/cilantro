@@ -1,5 +1,5 @@
 import { today } from './days'
-import { newId, newRecipe, vibes, webLink, type Recipe, type Shelf } from './recipe'
+import { newId, newRecipe, readVibes, webLink, type Recipe, type Shelf } from './recipe'
 import { sizes } from './scale'
 import type { GroceryItem } from './shopping'
 
@@ -180,7 +180,7 @@ export function readBook(data: any): Book {
       minutes: Number.isFinite(r.minutes) && r.minutes > 0 ? r.minutes : null,
       makes: Number.isFinite(r.makes) && r.makes > 0 ? r.makes : null,
       size: sizes.find((s) => s === r.size) ?? 1,
-      vibes: vibes.filter((v) => list(r.vibes).includes(v)),
+      vibes: readVibes(list(r.vibes)),
       ingredients: strings(r.ingredients),
       steps: strings(r.steps),
       notes: text(r.notes),

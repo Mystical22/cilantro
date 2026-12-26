@@ -5,6 +5,9 @@
 export const words = {
   welcome: 'Welcome to Cilantro',
   enter: 'Next',
+  addVibe: 'Add your own',
+  newVibe: 'New category',
+  vibeExample: 'soup',
   joinTitle: 'Create your account',
   joinDetail: 'It keeps your recipes safe and puts them on all your devices.',
   welcomeDetail: 'A recipe book for the things you cook, and the things you keep meaning to.',

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { timesPlanned, type Book } from '../core/book'
 import { addOwn, batchesListed, clearGroceries, ownItems, putBack, removeItem, restoreGroceries, servingsListed, setServings, toggleDish } from '../core/groceries'
 import { missing, pantryNames } from '../core/pantry'
-import { vibes, type Recipe } from '../core/recipe'
+import { vibesIn, type Recipe } from '../core/recipe'
 import { aisles, dishesWith, goesWell, type GroceryItem } from '../core/shopping'
 import { drawingOf } from '../core/pictures'
 import { DishPicture, Drawing, IngredientDrawing } from '../pictures'
@@ -240,7 +240,7 @@ function Picker({ recipes, chosen, onRemove }: { recipes: Recipe[]; chosen: Set<
     .filter((r) => !wanted || [r.title, ...r.ingredients].some((t) => t.toLowerCase().includes(wanted)))
     .sort((a, b) => a.title.localeCompare(b.title))
   const groups = [
-    ...vibes.map((v) => [v, shown.filter((r) => r.vibes.includes(v))] as const),
+    ...vibesIn(recipes).map((v) => [v, shown.filter((r) => r.vibes.includes(v))] as const),
     ['anytime', shown.filter((r) => !r.vibes.length)] as const,
   ].filter(([, list]) => list.length)
   // A long collection starts folded up. Searching opens what matches.

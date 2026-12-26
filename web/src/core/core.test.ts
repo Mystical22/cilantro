@@ -66,7 +66,7 @@ test('backups survive a round trip and bad data is refused or cleaned', () => {
   const book = b.place(bookOf(r), r.id, 0)
   expect(b.readBook(JSON.parse(JSON.stringify(book)))).toEqual(book)
   expect(() => b.readBook({ hello: 1 })).toThrow()
-  const odd = b.readBook({ recipes: [{ title: 'X', link: 'javascript:alert(1)', vibes: ['brunch'], minutes: 'soon' }, null], ranking: ['ghost'] })
+  const odd = b.readBook({ recipes: [{ title: 'X', link: 'javascript:alert(1)', vibes: [null, { a: 1 }, ' '], minutes: 'soon' }, null], ranking: ['ghost'] })
   expect(odd.recipes[0]).toMatchObject({ link: '', vibes: [], minutes: null })
   expect(odd.ranking).toEqual([])
   expect(webLink('javascript:alert(1)')).toBe('')

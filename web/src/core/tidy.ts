@@ -45,7 +45,7 @@ export function servingsIn(text: string): number | null {
   return n > 0 && n <= 100 ? n : null
 }
 
-export const vibesIn = (text: string): Vibe[] => vibes.filter((v) => new RegExp(`\\b${v}s?\\b`, 'i').test(text))
+export const vibesNamed = (text: string): Vibe[] => vibes.filter((v) => new RegExp(`\\b${v}s?\\b`, 'i').test(text))
 
 /** Pulls "200g spaghetti" and "3 tbsp butter" out of spoken sentences. */
 function spokenIngredients(text: string): string[] {
@@ -62,7 +62,7 @@ function spokenIngredients(text: string): string[] {
 /** A title found elsewhere, like the name of the video, wins over a guess from the text. */
 export function tidy(pasted: string, title = ''): Recipe {
   const link = webLink(pasted.match(/https?:\/\/\S+/)?.[0] ?? '')
-  const recipe = newRecipe({ title, link, source: sourceOf(link), minutes: minutesIn(pasted), makes: servingsIn(pasted), vibes: vibesIn(pasted) })
+  const recipe = newRecipe({ title, link, source: sourceOf(link), minutes: minutesIn(pasted), makes: servingsIn(pasted), vibes: vibesNamed(pasted) })
   if (isTranscript(pasted)) return { ...recipe, ...readTranscript(pasted), shelf: 'wantToTry' }
   const lines = entries(pasted.replace(/https?:\/\/\S+/g, ' ').replace(/(^|\s)#[\p{L}\p{N}_]+/gu, ' ')
     .replace(/(\d)\uFE0F?\u20E3/g, '$1. '))

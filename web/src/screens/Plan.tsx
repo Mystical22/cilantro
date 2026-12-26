@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { addToPlan, findRecipe, movePlanned, planFor, removeFromPlan, slots, type PlannedMeal, type Slot } from '../core/book'
 import { addDays, dateOf, longDay, today } from '../core/days'
 import { clearGroceries, listPlanned, notListed } from '../core/groceries'
+import { vibes, vibesIn, type Vibe } from '../core/recipe'
 import { fillWeek } from '../core/plan'
 import type { Recipe } from '../core/recipe'
 import { useDrag } from '../drag'
@@ -19,7 +20,7 @@ export function Plan() {
   const { book } = useStore()
   const [start, setStart] = useState(today)
   const [search, setSearch] = useState('')
-  const [only, setOnly] = useState<Slot | ''>('')
+  const [choice, setOnly] = useState<Vibe | ''>('')
   const [isFiltering, setIsFiltering] = useState(false)
   const filter = useRef<HTMLButtonElement>(null)
   const [isSearching, setIsSearching] = useState(false)
@@ -42,6 +43,9 @@ export function Plan() {
   const week = book.plan.filter((p) => days.includes(p.day))
   const toList = notListed(book, week), ahead = week.filter((p) => p.day >= today()), isAnyListed = ahead.some((p) => p.isListed)
   const title = (id: string) => findRecipe(book, id)?.title ?? ''
+  // Meals first, then any categories they made up.
+  const kinds: Vibe[] = [...slots, ...vibesIn(book.recipes).slice(vibes.length)]
+  const only = kinds.includes(choice) ? choice : ''
   const wanted = search.trim().toLowerCase()
   const options = book.recipes
     .filter((r) => (!only || r.vibes.includes(only)) && (!wanted || [r.title, ...r.vibes, ...r.ingredients].some((t) => t.toLowerCase().includes(wanted))))
@@ -150,7 +154,7 @@ export function Plan() {
           </div>
         </div>
         {isFiltering && <div className="chips narrow-to" role="group" aria-label="Show dishes for">
-          {slots.map((s) => <button key={s} className="chip" aria-pressed={only === s} onClick={() => { setOnly(only === s ? '' : s); setIsFiltering(false); filter.current?.focus() }}>{s}</button>)}
+          {kinds.map((s) => <button key={s} className="chip" aria-pressed={only === s} onClick={() => { setOnly(only === s ? '' : s); setIsFiltering(false); filter.current?.focus() }}>{s}</button>)}
         </div>}
         <div className="options">
           {options.map((r) => (

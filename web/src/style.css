@@ -100,6 +100,8 @@ section { display: flex; flex-direction: column; gap: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--side) * -1); padding: 0 var(--side); }
 .chip { flex: none; white-space: nowrap; min-height: 44px; padding: 0 15px; border: 1px solid var(--grid); background: var(--white); }
+.chip.add { background: none; border-style: dashed; border-color: var(--soft); }
+.chips .new-chip { width: 11em; height: 44px; min-height: 0; padding-block: 0; }
 .chip[aria-pressed='true'] { background: var(--leaf); border-color: var(--leaf); color: var(--white); }
 .poster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 20px; }
 .dish { position: relative; display: flex; flex-direction: column; gap: 5px; text-decoration: none; }

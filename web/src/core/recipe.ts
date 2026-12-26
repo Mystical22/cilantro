@@ -2,7 +2,34 @@ import type { Size } from './scale'
 import { neat } from './shopping'
 
 export const vibes = ['breakfast', 'lunch', 'dinner', 'dessert', 'snack', 'drink'] as const
-export type Vibe = (typeof vibes)[number]
+/** One of the usual ones above, or anything someone made up. */
+export type Vibe = string
+
+/** Tidies a category someone typed. It reuses the spelling of one that's already there. */
+export function readVibe(text: string, known: readonly Vibe[] = vibes): Vibe {
+  const typed = text.trim().replace(/\s+/g, ' ').slice(0, 24).trim()
+  return known.find((v) => v.toLowerCase() === typed.toLowerCase()) ?? typed
+}
+
+const isUsual = (v: Vibe) => (vibes as readonly Vibe[]).includes(v)
+
+/** A recipe's categories from a file: the usual ones in order, then its own. */
+export function readVibes(found: unknown[]): Vibe[] {
+  const read: Vibe[] = []
+  for (const f of found) if (typeof f === 'string') read.push(readVibe(f, [...vibes, ...read]))
+  const kept = [...new Set(read)].filter(Boolean)
+  return [...vibes.filter((v) => kept.includes(v)), ...kept.filter((v) => !isUsual(v)).slice(0, 12)]
+}
+
+/** The usual categories, then the made-up ones in use. One that no recipe has is gone. */
+export function vibesIn(recipes: Pick<Recipe, 'vibes'>[]): Vibe[] {
+  const own: Vibe[] = []
+  for (const v of recipes.flatMap((r) => r.vibes)) if (readVibe(v, [...vibes, ...own]) === v && !isUsual(v) && !own.includes(v)) own.push(v)
+  return [...vibes, ...own.sort((a, b) => a.localeCompare(b))]
+}
+
+/** Only the usual ones say when a dish gets eaten. */
+export const usualVibes = (r: Pick<Recipe, 'vibes'>) => r.vibes.filter(isUsual)
 export type Shelf = 'mine' | 'wantToTry'
 export type Source = 'own' | 'instagram' | 'restaurant' | 'link'
 
@@ -84,7 +111,7 @@ export function videoIdIn(link: string): string {
 }
 
 export const facts = (r: Recipe) =>
-  [r.vibes.join(' or '), r.minutes ? `${r.minutes} min` : '', r.makes ? `makes ${neat(r.makes * r.size)}` : ''].filter(Boolean).join(', ')
+  [usualVibes(r).join(' or '), ...r.vibes.filter((v) => !isUsual(v)), r.minutes ? `${r.minutes} min` : '', r.makes ? `makes ${neat(r.makes * r.size)}` : ''].filter(Boolean).join(', ')
 
 /** Plain text version for sending to a friend. */
 export const shareText = (r: Recipe) =>

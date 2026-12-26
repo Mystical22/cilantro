@@ -1,7 +1,7 @@
 import { planFor, type Book, type NewPlannedMeal, type Slot } from './book'
 import { addDays, today } from './days'
 import { missing, words } from './pantry'
-import { needsRecipe, vibes, type Recipe } from './recipe'
+import { needsRecipe, usualVibes, vibes, type Recipe } from './recipe'
 
 /** Finds a dish for every chosen meal that has nothing planned yet. Days that are over are left alone. */
 export function fillWeek(book: Book, days: string[], meals: Slot[], wishes: string, shuffle = 0): NewPlannedMeal[] {
@@ -30,10 +30,11 @@ export function planWeek(book: Book, days: number, wishes: string, shuffle = 0, 
   })
   const scored = usable.map((recipe, i) => {
     const about = words([recipe.title, ...recipe.ingredients].join(' '))
+    const usual = usualVibes(recipe)
     let score = [...wanted].filter((w) => about.has(w)).length * 4
     if (mealTypes.length) score += mealTypes.some((v) => recipe.vibes.includes(v)) ? 5 : -5
-    else if (recipe.vibes.length && recipe.vibes.every((v) => v === 'dessert' || v === 'snack' || v === 'drink')) score -= 5
-    if (slot && recipe.vibes.length) score += recipe.vibes.includes(slot) ? 6 : -6
+    else if (usual.length && usual.every((v) => v === 'dessert' || v === 'snack' || v === 'drink')) score -= 5
+    if (slot && usual.length) score += recipe.vibes.includes(slot) ? 6 : -6
     if (used.has(recipe.id)) score -= 3
     if (isQuick && recipe.minutes) score += recipe.minutes <= 30 ? 3 : -3
     if (book.pantry.trim() && recipe.ingredients.length) {
@@ -46,7 +47,7 @@ export function planWeek(book: Book, days: number, wishes: string, shuffle = 0, 
   })
   const sorted = scored.sort((a, b) => b.score - a.score).map((s) => s.recipe)
   // Repeating a good breakfast beats curry in the morning.
-  const fitting = slot ? sorted.filter((r) => !r.vibes.length || r.vibes.includes(slot)) : []
+  const fitting = slot ? sorted.filter((r) => !usualVibes(r).length || r.vibes.includes(slot)) : []
   const best = fitting.length ? fitting : sorted
   return best.length ? Array.from({ length: days }, (_, i) => best[i % best.length]) : []
 }

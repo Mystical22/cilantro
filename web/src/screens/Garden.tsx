@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { rankOf, recipesOn } from '../core/book'
 import { bannerDrawings } from '../core/pictures'
-import { facts, vibes, type Recipe, type Shelf, type Vibe } from '../core/recipe'
+import { facts, vibesIn, type Recipe, type Shelf, type Vibe } from '../core/recipe'
 import { Pile } from '../Pile'
 import { DishPicture } from '../pictures'
 import { isSample, withoutSamples } from '../samples'
@@ -12,10 +12,12 @@ import { ScheduleButton } from './Schedule'
 
 export function Garden({ shelf }: { shelf: Shelf }) {
   const { book } = useStore()
-  const [vibe, setVibe] = useState<Vibe | ''>('')
+  const [picked, setVibe] = useState<Vibe | ''>('')
   const [search, setSearch] = useState('')
   const [isClearing, setIsClearing] = useState(false)
 
+  const vibes = vibesIn(book.recipes)
+  const vibe = vibes.includes(picked) ? picked : ''
   const wanted = search.trim().toLowerCase()
   // A search looks through both lists, starting with the one that's open.
   const all = wanted ? [...recipesOn(book, shelf), ...recipesOn(book, shelf === 'mine' ? 'wantToTry' : 'mine')] : recipesOn(book, shelf)
