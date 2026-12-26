@@ -14,7 +14,7 @@ export function Welcome({ onClose }: { onClose: () => void }) {
   })
   return (
     <main className="welcome">
-      <button className="close" title="Close" aria-label="Close" onClick={onClose}><svg viewBox="0 0 28 28" aria-hidden><path d="M6 6l16 16M22 6L6 22" /></svg></button>
+      <button className="close" title={words.enter} aria-label={words.enter} onClick={onClose}><svg viewBox="0 0 28 28" aria-hidden><path d="M4 14h20M16 6l8 8l-8 8" /></svg></button>
       <Pile names={matchMedia('(min-width: 800px)').matches ? pile : pile.slice(0, 10)} className="hero" />
       <header>
         <h1>{words.welcome}</h1>

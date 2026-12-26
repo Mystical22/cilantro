@@ -4,6 +4,7 @@
  */
 export const words = {
   welcome: 'Welcome to Cilantro',
+  enter: 'Go to my recipes',
   welcomeDetail: 'A recipe book for the things you cook, and the things you keep meaning to.',
   tour: [
     ['d_noodles', 'Keep your recipes', 'Paste a caption, a link or messy notes and it gets trimmed into a recipe, with its own little painting.'],
