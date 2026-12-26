@@ -1,23 +1,39 @@
 import { useRef, useState } from 'react'
 import { deleteMeal, earlierPhotos, findRecipe, isPhotoUsed, logMeal, mealsOn, planOn, saveRecipe, type Meal } from '../core/book'
-import { addDays, dateOf, longDay, monthGrid, today } from '../core/days'
+import { addDays, dateOf, longDay, monthGrid, today, weekName, weekOf } from '../core/days'
+import { nutrients, summarize } from '../core/nutrition'
 import { newId, newRecipe } from '../core/recipe'
 import { CutOut, isCutOut, openPhoto, save as savedPicture } from '../CutOut'
 import { deletePhoto, savePhoto, usePhoto } from '../photos'
 import { DishPicture } from '../pictures'
 import { change, useStore } from '../store'
-import { Confirm, MonthTop, RecipeRow, Sheet, useTask } from '../ui'
+import { AskServings, Confirm, monthName, MonthTop, RecipeRow, Sheet, Turn, useTask } from '../ui'
 import { words } from '../words'
 
 export function Harvest() {
   const { book } = useStore()
   const [day, setDay] = useState(today)
   const [month, setMonth] = useState(() => new Date(dateOf(today()).setDate(1)))
+  const [view, setView] = useState<'week' | 'month'>('month')
   const [isLogging, setIsLogging] = useState(false)
+  const [isAdding, setIsAdding] = useState(false)
   const [deleting, setDeleting] = useState<Meal>()
   const details = useRef<HTMLElement>(null)
 
   const meals = mealsOn(book, day), plan = planOn(book, day)
+  const monthDays = monthGrid(month.getFullYear(), month.getMonth())
+  /** The same days stay in sight when the view changes. */
+  function show(next: 'week' | 'month') {
+    if (next === 'month') setMonth(new Date(dateOf(day).getFullYear(), dateOf(day).getMonth(), 1))
+    else if (!monthDays.includes(day)) setDay(monthDays.find((d) => d !== null)!)
+    setView(next)
+  }
+  function on(d: string) {
+    const eaten = mealsOn(book, d), planned = planOn(book, d).map((p) => ({ ...p, photo: null, title: findRecipe(book, p.recipeId)?.title ?? '' }))
+    const about = [eaten.map((m) => m.title).join(', '), planned.length && `planned: ${planned.map((p) => p.title).join(', ')}`].filter(Boolean).join(', ')
+    const button = { 'aria-pressed': d === day, 'aria-current': d === today() ? 'date' as const : undefined, 'aria-label': `${longDay(d)}${about && `, ${about}`}`, onClick: () => pick(d) }
+    return { button, shown: eaten.length ? eaten : planned, isPlanned: !eaten.length }
+  }
   function pick(d: string) {
     setDay(d)
     if (!matchMedia('(min-width: 1100px)').matches) details.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -28,28 +44,44 @@ export function Harvest() {
       <h1 className="sr">{words.harvest}</h1>
       <div className="harvest">
         <section className="calendar" aria-label="Calendar">
-          <MonthTop month={month} onChange={setMonth} />
+          <div className="views">
+            <div className="switch" role="group" aria-label="View">
+              {(['week', 'month'] as const).map((v) => <button key={v} aria-pressed={view === v} onClick={() => show(v)}>{v === 'week' ? 'Week' : 'Month'}</button>)}
+            </div>
+            <button className="quiet" onClick={() => setIsAdding(true)}>{words.nutrition}</button>
+          </div>
+          {view === 'week' && <>
+            <Turn title={weekName(day)} of="week" onMove={(by) => setDay(addDays(day, by * 7))} />
+            <div className="log-week">
+              {weekOf(day).map((d) => {
+                const { button, shown, isPlanned } = on(d)
+                return (
+                  <button key={d} {...button} className={isPlanned ? 'planned' : ''}>
+                    <span className="week-date">{dateOf(d).toLocaleDateString(undefined, { weekday: 'short' })} <b>{dateOf(d).getDate()}</b></span>
+                    <span className="dishes">{shown.map((m) => <span key={m.id}><DishPicture title={m.title} recipeId={m.recipeId} photo={m.photo} />{m.title}</span>)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </>}
+          {view === 'month' && <><MonthTop month={month} onChange={setMonth} />
           <div className="days">
-            {monthGrid(month.getFullYear(), month.getMonth()).map((d, i) => {
+            {monthDays.map((d, i) => {
               if (!d) return <span key={i} className="blank" />
-              const eaten = mealsOn(book, d), planned = planOn(book, d).map((p) => ({ ...p, title: findRecipe(book, p.recipeId)?.title ?? '' }))
-              const about = [eaten.map((m) => m.title).join(', '), planned.length && `planned: ${planned.map((p) => p.title).join(', ')}`].filter(Boolean).join(', ')
-              const shown = eaten.length ? eaten : planned
+              const { button, shown, isPlanned } = on(d)
               return (
-                <button key={d} aria-pressed={d === day} aria-current={d === today() ? 'date' : undefined} className={eaten.length ? '' : 'planned'}
-                  aria-label={`${longDay(d)}${about && `, ${about}`}`} onClick={() => pick(d)}>
+                <button key={d} {...button} className={isPlanned ? 'planned' : ''}>
                   <span className="date">{dateOf(d).getDate()}</span>
                   {shown.length > 0 && (
                     <span className={`plates of-${Math.min(3, shown.length)}`}>
-                      {shown.slice(0, 3).map((m) => <DishPicture key={m.id} title={m.title} recipeId={m.recipeId} photo={'photo' in m ? m.photo : null} />)}
+                      {shown.slice(0, 3).map((m) => <DishPicture key={m.id} title={m.title} recipeId={m.recipeId} photo={m.photo} />)}
                     </span>
                   )}
                   {shown.length > 3 && <span className="more">+{shown.length - 3}</span>}
                 </button>
               )
             })}
-          </div>
-          <p className="small">{words.calendarKey}</p>
+          </div></>}
         </section>
         <section className="day" ref={details}>
           <h2>{longDay(day)}</h2>
@@ -75,6 +107,8 @@ export function Harvest() {
           })}</div>
         </section>
       </div>
+      {isAdding && <NutritionSummary period={view === 'week' ? weekName(day) : monthName(month)}
+        days={view === 'week' ? weekOf(day) : monthDays.filter((d) => d !== null)} onClose={() => setIsAdding(false)} />}
       {isLogging && <LogMeal day={day} onClose={(logged) => {
         setIsLogging(false)
         if (!logged) return
@@ -92,6 +126,31 @@ export function Harvest() {
           }} />
       )}
     </>
+  )
+}
+
+function NutritionSummary({ period, days, onClose }: { period: string; days: string[]; onClose: () => void }) {
+  const { book } = useStore()
+  const sum = summarize(book, days)
+  const show = (n: typeof nutrients[number], by: number) => `${Math.round(sum.total[n] / by).toLocaleString()}${n === 'calories' ? '' : ' g'}`
+  return (
+    <Sheet title={words.nutrition} dismiss="Done" onClose={onClose}>
+      <div className="nutrition">
+        <h3>{period}</h3>
+        {sum.counted > 0 ? <>
+          <p className="big"><b>{show('calories', sum.days)}</b> calories a day, on average</p>
+          <table>
+            <thead><tr><th><span className="sr">Nutrient</span></th><th scope="col">Per day</th><th scope="col">Total</th></tr></thead>
+            <tbody>{nutrients.map((n) => <tr key={n}><th scope="row">{n[0].toUpperCase() + n.slice(1)}</th><td>{show(n, sum.days)}</td><td>{show(n, 1)}</td></tr>)}</tbody>
+          </table>
+          <p className="small">From {sum.counted} {sum.counted === 1 ? 'meal' : 'meals'} on {sum.days} {sum.days === 1 ? 'day' : 'days'}. {words.nutritionNote} {sum.isRough && words.nutritionPortions}</p>
+        </> : !sum.noServings.length && <p>{words.nutritionEmpty}</p>}
+        {sum.noServings.length > 0 && <p>{words.nutritionServings}</p>}
+        <AskServings recipes={sum.noServings} needed />
+        {sum.notCounted.length > 0 && <p className="small">Not counted, no ingredients to go by: {sum.notCounted.join(', ')}.</p>}
+        {sum.unknown.length > 0 && <p className="small">Left out, not sure what's in them: {sum.unknown.join(', ')}.</p>}
+      </div>
+    </Sheet>
   )
 }
 
