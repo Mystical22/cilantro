@@ -8,8 +8,11 @@ export const words = {
   addVibe: 'Add your own',
   newVibe: 'New category',
   vibeExample: 'soup',
-  joinTitle: 'Create your account',
-  joinDetail: 'It keeps your recipes safe and puts them on all your devices.',
+  joinTitle: 'Ready to put down roots?',
+  profileTitle: 'Make a profile',
+  profileDetail: 'Keeps your recipes safe and on all your devices.',
+  exploreTitle: 'Explore first',
+  exploreDetail: 'Look around with some sample recipes. You can make a profile any time.',
   welcomeDetail: 'A recipe book for the things you cook, and the things you keep meaning to.',
   tour: [
     ['d_noodles', 'Keep your recipes', 'Paste a caption, a link or messy notes and it gets trimmed into a recipe, with its own little painting.'],

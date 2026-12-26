@@ -46,7 +46,7 @@ export function App() {
   }, [])
 
   if (isNew || path === 'welcome') {
-    const enter = () => { setIsNew(false); if (path === 'welcome') location.hash = '/profile'; scrollTo(0, 0) }
+    const enter = () => { setIsNew(false); if (path === 'welcome') location.hash = isNew ? '/' : '/profile'; scrollTo(0, 0) }
     return <Welcome isNew={isNew} onClose={enter} />
   }
 

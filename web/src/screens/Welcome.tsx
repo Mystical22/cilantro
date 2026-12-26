@@ -7,7 +7,7 @@ import { SignIn } from './SignIn'
 
 const pile = ['tomato', 'scallion', 'egg', 'avocado', 'soysauce', 'lemon', 'redonion', 'cilantro', 'noodles', 'chili', 'carrot', 'garlic', 'mushroom', 'butter', 'lime', 'cilantro']
 
-/** What a new visitor sees before anything else, once. Then it asks them to make an account, unless they only came back for a look. */
+/** What a new visitor sees before anything else, once. Then they make a profile or explore first, unless they only came back for a look. */
 export function Welcome({ isNew, onClose }: { isNew: boolean; onClose: () => void }) {
   const { status } = useAccount()
   const [isJoining, setIsJoining] = useState(false)
@@ -24,9 +24,18 @@ export function Welcome({ isNew, onClose }: { isNew: boolean; onClose: () => voi
     <main className="welcome">
       <Pile names={pile.slice(0, 10)} className="hero" />
       <h1>{words.joinTitle}</h1>
-      <p className="lead">{words.joinDetail}</p>
-      <SignIn action="Continue with Google" />
-      <div><button className="quiet" onClick={onClose}>Not now</button></div>
+      <div className="start">
+        <section>
+          <Drawing name="portrait" />
+          <div><h2>{words.profileTitle}</h2><p>{words.profileDetail}</p></div>
+          <SignIn action="Continue with Google" />
+        </section>
+        <section>
+          <Drawing name="d_noodles" />
+          <div><h2>{words.exploreTitle}</h2><p>{words.exploreDetail}</p></div>
+          <div className="choices"><button className="cut light" onClick={onClose}>Look around</button></div>
+        </section>
+      </div>
       <p className="small">{words.photosStay} <a href="#/privacy" onClick={onClose}>What Cilantro keeps</a></p>
     </main>
   )

@@ -241,6 +241,16 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .enter svg { flex: none; width: 0.72em; height: 0.72em; min-width: 30px; min-height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: translate 0.2s; }
 @media (hover: hover) { .enter:hover { color: var(--leaf); } .enter:hover svg { translate: 6px 0; } }
 .welcome { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+.cut.light { background: var(--leaf-light); color: var(--leaf); }
+.cut.light:focus-visible { outline-color: var(--leaf); }
+@media (hover: hover) { .cut.light:not(:disabled):hover { background: #d3e2b8; } }
+.start { display: grid; border-block: 1px solid var(--rule); }
+.start section { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px 18px; align-items: center; padding: 22px 0; }
+.start section + section { border-top: 1px solid var(--grid); }
+.start section > :nth-child(n + 3) { grid-column: 1 / -1; }
+.start .drawing { width: 84px; height: 84px; }
+.start h2 { margin-bottom: 4px; }
+.start .choices .cut { max-width: none; }
 .welcome .hero { height: 230px; margin-top: 0; padding-top: env(safe-area-inset-top); }
 .mine, .plots, .last { display: grid; gap: 24px; }
 .me { display: flex; align-items: center; gap: 18px; }
@@ -560,6 +570,10 @@ section > [role=status]:empty { display: none; }
   .plots > section + section { border-left: 1px solid var(--grid); }
   .plots .choices .cut { flex-basis: 200px; }
   .last { display: flex; align-items: center; justify-content: space-between; }
+  .start { grid-template-columns: 1fr 1fr; }
+  .start section { grid-template-columns: 130px minmax(0, 1fr); grid-template-rows: 1fr; gap: 24px; padding: 36px 44px 40px 0; }
+  .start section + section { padding: 36px 0 40px 44px; border-top: 0; border-left: 1px solid var(--grid); }
+  .start .drawing { width: 130px; height: 130px; }
   .tour { grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
   .tour li { display: block; border: 0; padding: 30px clamp(12px, 1.7vw, 22px); }
   .tour li + li { border-left: 1px solid var(--grid); }
