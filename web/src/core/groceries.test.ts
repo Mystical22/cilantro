@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as b from './book'
-import { addOwn, addToGroceries, keepUp, ownItems, toggleDish } from './groceries'
+import { addOwn, addToGroceries, keepUp, ownItems, servingsListed, setServings, toggleDish } from './groceries'
 import { mergeBooks } from './merge'
 import { newRecipe } from './recipe'
 
@@ -38,4 +38,47 @@ test('typed items from two devices come together', () => {
   expect(list(mergeBooks(base, { ...base, groceries: [] }, base))).toEqual([])
   expect(list(mergeBooks(null, addOwn(b.emptyBook(), 'tea'), base)).sort()).toEqual(['milk', 'tea'])
   expect(list(mergeBooks(start, addOwn(toggleDish(start, 'soup'), 'soap'), toggleDish(start, 'stew'))).sort()).toEqual(['carrots 2', 'onions 3', 'soap'])
+})
+
+test('servings are counted by hand and with the plan', () => {
+  const bars = newRecipe({ id: 'bars', title: 'Bars', makes: 8, ingredients: ['500g yogurt'] })
+  const step = (book: b.Book, edit: (book: b.Book) => b.Book) => keepUp(book, edit(book))
+  const count = (book: b.Book, id = 'bars') => servingsListed(book, b.findRecipe(book, id)!)
+  const plan = (day: string) => (book: b.Book) => b.addToPlan(book, [{ day, slot: 'dinner', recipeId: 'bars' }])
+  let book = b.saveRecipe(start, bars)
+  expect(count(book)).toBe(0)
+  // One batch is enough until the ninth serving.
+  book = step(book, (x) => setServings(x, 'bars', 1))
+  expect([count(book), list(book)]).toEqual([1, ['yogurt 500 g']])
+  expect(list(step(book, (x) => setServings(x, 'bars', 9)))).toEqual(['yogurt 1000 g'])
+  // The plan adds to it, and taking the meal off again leaves what was added by hand.
+  const planned = step(book, plan('2099-01-01'))
+  expect(count(planned)).toBe(2)
+  expect(count(step(planned, (x) => ({ ...x, eaters: 3 })))).toBe(4)
+  expect(count(step(planned, (x) => b.removeFromPlan(x, x.plan.map((p) => p.id))))).toBe(1)
+  // Fewer than planned.
+  const fewer = step(step(step(b.saveRecipe(start, bars), plan('2099-01-01')), plan('2099-01-02')), (x) => setServings(x, 'bars', 1))
+  expect(count(fewer)).toBe(1)
+  expect(step(fewer, (x) => b.removeFromPlan(x, [x.plan[0].id])).shopFor).toEqual([])
+  // None takes it off, and starting again starts from one.
+  const none = step(planned, (x) => setServings(x, 'bars', 0))
+  expect([count(none), none.groceries, none.extraServings]).toEqual([0, [], {}])
+  expect(count(step(none, (x) => setServings(x, 'bars', 1)))).toBe(1)
+  // Without its servings each one is a batch, and the button on a card adds a whole batch.
+  expect(list(setServings(start, 'soup', 3))).toEqual(['onion 3', 'carrots 6'])
+  expect(count(addToGroceries(b.saveRecipe(start, bars), 'bars'))).toBe(8)
+  // Saved books keep it, and older ones read as before.
+  expect(b.readBook(JSON.parse(JSON.stringify(planned)))).toEqual(planned)
+  const { extraServings, ...older } = toggleDish(start, 'soup')
+  expect(count(b.readBook(older), 'soup')).toBe(1)
+  expect(b.readBook({ ...planned, extraServings: { bars: 'x', gone: 3 } }).extraServings).toEqual({})
+})
+
+test('servings from two devices come together', () => {
+  const base = setServings(setServings(start, 'soup', 2), 'stew', 2)
+  const phone = setServings(base, 'soup', 5), mac = setServings(base, 'stew', 4)
+  expect(mergeBooks(base, phone, mac).extraServings).toEqual({ soup: 5, stew: 4 })
+  expect(list(mergeBooks(base, phone, mac)).sort()).toEqual(['carrots 10', 'onion 13'])
+  expect(mergeBooks(base, base, mac).extraServings).toEqual({ soup: 2, stew: 4 })
+  expect(mergeBooks(null, base, start).extraServings).toEqual({ soup: 2, stew: 2 })
 })

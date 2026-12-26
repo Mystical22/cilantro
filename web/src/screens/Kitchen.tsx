@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { timesPlanned } from '../core/book'
-import { addOwn, batchesPlanned, ownItems, removeItem, shopFor, toggleDish } from '../core/groceries'
+import { addOwn, batchesListed, ownItems, removeItem, servingsListed, setServings, shopFor, toggleDish } from '../core/groceries'
 import { missing, pantryNames } from '../core/pantry'
 import { vibes, type Recipe } from '../core/recipe'
 import { aisles, dishesWith, goesWell } from '../core/shopping'
@@ -106,7 +106,7 @@ export function Groceries() {
       <Back to="/kitchen">{words.kitchen}</Back>
       <h1>{words.shopTitle}</h1>
       {!recipes.length && <p className="empty">Add ingredients to your recipes first.</p>}
-      {recipes.length > 0 && <Picker recipes={recipes} chosen={chosen} onToggle={toggle} />}
+      {recipes.length > 0 && <Picker recipes={recipes} chosen={chosen} onRemove={toggle} />}
       {recipes.length > 0 && <Eaters />}
       <AskServings recipes={picked} />
       {match && (
@@ -164,7 +164,7 @@ export function Groceries() {
             const left = book.groceries.filter((g) => !g.isInCart).map((g) => `${g.name} ${g.amount}`.trim()).join('\n')
             if ((await sendText(left)) === 'copied') setNote('Copied, ready to paste.')
           })}>Send the list</button>
-          <button className="quiet" onClick={() => { change((b) => ({ ...b, groceries: [], shopFor: [] })); setNote('') }}>Clear the list</button>
+          <button className="quiet" onClick={() => { change((b) => ({ ...b, groceries: [], shopFor: [], extraServings: {} })); setNote('') }}>Clear the list</button>
         </div>
       )}
       {task.problem && <p role="alert">{task.problem}</p>}
@@ -172,8 +172,8 @@ export function Groceries() {
   )
 }
 
-/** Recipes by meal type. One that suits two meals is under both, and ticking it ticks both. */
-function Picker({ recipes, chosen, onToggle }: { recipes: Recipe[]; chosen: Set<string>; onToggle: (id: string) => void }) {
+/** Recipes by meal type, with how many servings to shop for. One that suits two meals is under both. */
+function Picker({ recipes, chosen, onRemove }: { recipes: Recipe[]; chosen: Set<string>; onRemove: (id: string) => void }) {
   const { book } = useStore()
   const [search, setSearch] = useState('')
   const wanted = search.trim().toLowerCase()
@@ -194,7 +194,7 @@ function Picker({ recipes, chosen, onToggle }: { recipes: Recipe[]; chosen: Set<
       {recipes.some((r) => chosen.has(r.id)) && (
         <div className="chips" role="group" aria-label="Chosen">
           {recipes.filter((r) => chosen.has(r.id)).map((r) => (
-            <button key={r.id} type="button" className="chip" aria-label={`Remove ${r.title}`} onClick={() => onToggle(r.id)}>{r.title} <span aria-hidden>×</span></button>
+            <button key={r.id} type="button" className="chip" aria-label={`Remove ${r.title}`} onClick={() => onRemove(r.id)}>{r.title} <span aria-hidden>×</span></button>
           ))}
         </div>
       )}
@@ -205,13 +205,19 @@ function Picker({ recipes, chosen, onToggle }: { recipes: Recipe[]; chosen: Set<
             <summary><h2>{type}</h2><span className="small">{count ? `${count} of ${list.length} chosen` : list.length}</span></summary>
             <div className="picks">
               {list.map((r) => {
-                const times = timesPlanned(book, r.id), batches = batchesPlanned(book, r)
+                const times = timesPlanned(book, r.id), servings = servingsListed(book, r), batches = batchesListed(book, r)
+                const about = [times > 0 && `planned ${times}x`, servings > 0 && r.makes && (batches === 1 ? 'one batch' : `${batches} batches`)].filter(Boolean).join(', ')
+                const set = (n: number) => change((b) => setServings(b, r.id, n))
                 return (
-                  <label key={r.id} className="tick">
-                    <input type="checkbox" checked={chosen.has(r.id)} onChange={() => onToggle(r.id)} />
+                  <div key={r.id} className="pick" role="group" aria-label={`Servings of ${r.title}`}>
                     <DishPicture title={r.title} recipeId={r.id} />
-                    <span>{r.title}{times > 0 && r.makes && `, planned ${times}x, ${batches === 1 ? 'one batch' : `${batches} batches`}`}{times > 1 && !r.makes && `, planned ${times}x`}</span>
-                  </label>
+                    <span>{r.title}{about && <small>{about}</small>}</span>
+                    <div className="count">
+                      <button type="button" className="quiet" aria-label="One less" aria-disabled={!servings} onClick={() => servings && set(servings - 1)}>−</button>
+                      <output>{servings}</output>
+                      <button type="button" className="quiet" aria-label="One more" aria-disabled={servings >= 99} onClick={() => servings < 99 && set(servings + 1)}>+</button>
+                    </div>
+                  </div>
                 )
               })}
             </div>

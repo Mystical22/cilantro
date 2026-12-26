@@ -33,6 +33,8 @@ export interface Book {
   groceries: GroceryItem[]
   /** The recipes the grocery list was made for. */
   shopFor: string[]
+  /** Servings added to the list by hand, on top of what's planned. Below zero if some were taken off. */
+  extraServings: Record<string, number>
   /** What's at home, in the user's own words. */
   pantry: string
   /** How many people a planned meal feeds. */
@@ -40,7 +42,7 @@ export interface Book {
 }
 
 export const emptyBook = (): Book => ({
-  recipes: [], ranking: [], meals: [], plan: [], groceries: [], shopFor: [], pantry: '', eaters: 1,
+  recipes: [], ranking: [], meals: [], plan: [], groceries: [], shopFor: [], extraServings: {}, pantry: '', eaters: 1,
 })
 
 export const findRecipe = (book: Book, id: string | null) => book.recipes.find((r) => r.id === id)
@@ -184,6 +186,7 @@ export function readBook(data: any): Book {
     })
   })
   const known = new Set(recipes.map((r) => r.id))
+  const listed = strings(data.shopFor).filter((id) => known.has(id))
   return {
     recipes,
     ranking: [...new Set(strings(data.ranking))].filter((id) => known.has(id)),
@@ -199,7 +202,8 @@ export function readBook(data: any): Book {
     groceries: list(data.groceries).filter((g) => g && text(g.name)).map((g) => ({
       name: g.name, amount: text(g.amount), aisle: text(g.aisle) || 'Other', isInCart: g.isInCart === true, ...(g.isOwn === true && { isOwn: true as const }),
     })),
-    shopFor: strings(data.shopFor).filter((id) => known.has(id)),
+    shopFor: listed,
+    extraServings: Object.fromEntries(listed.filter((id) => Number.isInteger(data.extraServings?.[id]) && data.extraServings[id] !== 0).map((id) => [id, data.extraServings[id]])),
     pantry: text(data.pantry),
     eaters: Number.isInteger(data.eaters) && data.eaters > 0 ? data.eaters : 1,
   }
