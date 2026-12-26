@@ -10,6 +10,9 @@ import { change, useStore } from '../store'
 import { AskServings, Back, Eaters } from '../ui'
 import { words } from '../words'
 
+/** Set once someone has put a dish on the plan, so the hint about how to do it can go. */
+const learned = 'cilantro-planned'
+
 /** A recipe picked from the row, or a meal that's already on the plan. */
 interface Picked { recipeId: string; planId?: string }
 
@@ -32,6 +35,10 @@ export function Plan() {
   const [note, setNote] = useState('')
   /** Where a dish landed, only for screen readers. Everyone else can see it. */
   const [landed, setLanded] = useState('')
+  const [knowsHow, setKnowsHow] = useState(() => {
+    if (book.plan.length) return true
+    try { return localStorage.getItem(learned) !== null } catch { return false }
+  })
   /** The meal that was just taken off, in case it slipped. */
   const [removed, setRemoved] = useState<{ day: string; slot: Slot; recipeId: string } | null>(null)
 
@@ -48,6 +55,8 @@ export function Plan() {
     change((b) => (planId ? movePlanned(b, planId, day, slot) : addToPlan(b, [{ day, slot, recipeId }])))
     setNote('')
     setLanded(`${title(recipeId)}: ${longDay(day)}, ${slot}.`)
+    setKnowsHow(true)
+    try { localStorage.setItem(learned, 'yes') } catch { /* The hint comes back next time. */ }
     setRemoved(null)
     setPicked(null)
     setSpot(null)
@@ -101,7 +110,7 @@ export function Plan() {
     glass.current?.focus()
   }
   const isLeaving = dragged?.planId !== undefined && (!over || over === 'tray')
-  const hint = picked ? `${title(picked.recipeId)}: now tap a meal.` : spot ? `${longDay(spot.day)}, ${spot.slot}: pick a dish.` : words.planHint
+  const hint = picked ? `${title(picked.recipeId)}: now tap a meal.` : spot ? `${longDay(spot.day)}, ${spot.slot}: pick a dish.` : knowsHow ? '' : words.planHint
 
   return (
     <div className={`plan ${dragged ? 'is-dragging' : ''}`}>
