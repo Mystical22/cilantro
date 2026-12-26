@@ -17,6 +17,7 @@ export function Plan() {
   const { book } = useStore()
   const [start, setStart] = useState(today)
   const [search, setSearch] = useState('')
+  const [only, setOnly] = useState<Slot | ''>('')
   const [picked, setPicked] = useState<Picked | null>(null)
   const [spot, setSpot] = useState<{ day: string; slot: Slot } | null>(null)
   const [wishes, setWishes] = useState('')
@@ -30,7 +31,7 @@ export function Plan() {
   const title = (id: string) => findRecipe(book, id)?.title ?? ''
   const wanted = search.trim().toLowerCase()
   const options = book.recipes
-    .filter((r) => !wanted || [r.title, ...r.vibes, ...r.ingredients].some((t) => t.toLowerCase().includes(wanted)))
+    .filter((r) => (!only || r.vibes.includes(only)) && (!wanted || [r.title, ...r.vibes, ...r.ingredients].some((t) => t.toLowerCase().includes(wanted))))
     .sort((a, b) => (spot ? Number(b.vibes.includes(spot.slot)) - Number(a.vibes.includes(spot.slot)) : 0) || a.title.localeCompare(b.title))
   const weekRecipes = [...new Set(week.map((p) => p.recipeId))].map((id) => findRecipe(book, id)).filter((r) => r !== undefined)
   const shared = sharedIn(weekRecipes)
@@ -84,7 +85,12 @@ export function Plan() {
           <p aria-live="polite">{dragged?.planId ? 'Drop it here to take it off the plan.' : hint}</p>
           {picked?.planId && <button className="quiet" onClick={() => remove(picked.planId!)}>Remove</button>}
           {(picked || spot) && <button className="quiet" onClick={() => { setPicked(null); setSpot(null) }}>Cancel</button>}
-          <input type="search" aria-label="Search recipes" placeholder="Search dishes" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="narrow">
+            <div className="chips" role="group" aria-label="Show dishes for">
+              {slots.map((s) => <button key={s} className="chip" aria-pressed={only === s} onClick={() => setOnly(only === s ? '' : s)}>{s}</button>)}
+            </div>
+            <input type="search" aria-label="Search recipes" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
         </div>
         <div className="options">
           {options.map((r) => (

@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { timesPlanned } from '../core/book'
-import { batchesPlanned, shopFor } from '../core/groceries'
-import { missing } from '../core/pantry'
+import { addOwn, batchesPlanned, ownItems, removeItem, shopFor, toggleDish } from '../core/groceries'
+import { missing, pantryNames } from '../core/pantry'
 import { vibes, type Recipe } from '../core/recipe'
-import { aisles, goesWell, sharedIn, shoppingList } from '../core/shopping'
+import { aisles, goesWell, sharedIn } from '../core/shopping'
 import { drawingOf } from '../core/pictures'
 import { DishPicture, Drawing, IngredientDrawing } from '../pictures'
 import { Pile } from '../Pile'
@@ -39,7 +39,7 @@ export function Pantry() {
     .filter((r) => r.ingredients.length)
     .map((recipe) => ({ recipe, need: missing(recipe, book.pantry) }))
     .sort((a, b) => a.need.length - b.need.length || b.recipe.cookedOn.length - a.recipe.cookedOn.length)
-  const home = book.pantry.replaceAll(/ and /gi, ',').split(/[,;\n]/).filter((x) => x.trim().length > 2).map(drawingOf)
+  const home = pantryNames(book.pantry).filter((x) => x.length > 2).map(drawingOf)
   const groups = [
     [words.ready, matches.filter((m) => m.need.length === 0)],
     [words.nearly, matches.filter((m) => m.need.length === 1 || m.need.length === 2)],
@@ -78,19 +78,22 @@ export function Pantry() {
 export function Groceries() {
   const { book } = useStore()
   const recipes = book.recipes.filter((r) => r.ingredients.length)
-  const [chosen, setChosen] = useState(() => new Set(recipes.filter((r) => book.shopFor.includes(r.id) || timesPlanned(book, r.id)).map((r) => r.id)))
+  const chosen = new Set(book.shopFor)
   const [note, setNote] = useState('')
   const task = useTask()
   const picked = recipes.filter((r) => chosen.has(r.id))
   const shared = sharedIn(picked)
   const inCart = book.groceries.filter((g) => g.isInCart).length
   const match = goesWell(picked, recipes, book.pantry)
+  // Dishes on the plan come picked, unless the list was already started.
+  useEffect(() => {
+    if (!book.shopFor.length && !book.groceries.some((g) => !g.isOwn)) {
+      const planned = recipes.filter((r) => timesPlanned(book, r.id)).map((r) => r.id)
+      if (planned.length) change((b) => shopFor(b, planned))
+    }
+  }, [])
 
-  const toggle = (id: string) => {
-    const next = new Set(chosen)
-    if (!next.delete(id)) next.add(id)
-    setChosen(next)
-  }
+  const toggle = (id: string) => { setNote(''); change((b) => toggleDish(b, id)) }
   const tick = (index: number) => change((b) => ({
     ...b, groceries: b.groceries.map((g, i) => (i === index ? { ...g, isInCart: !g.isInCart } : g)),
   }))
@@ -107,12 +110,20 @@ export function Groceries() {
       {match && (
         <p>{match.recipe.title} {match.extra.length ? `only needs ${match.extra.join(' and ')} on top` : 'needs nothing extra'}. <button className="inline" onClick={() => toggle(match.recipe.id)}>Add it too</button></p>
       )}
-      {recipes.length > 0 && (
-        <button className="cut" disabled={!picked.length} onClick={() => {
-          change((b) => shopFor(b, picked.map((r) => r.id)))
-          setNote(shoppingList(picked, book.pantry).length ? '' : 'You already have everything.')
-        }}>{words.shop}</button>
-      )}
+      {picked.length > 0 && !book.groceries.some((g) => !g.isOwn) && <p>{words.haveAll}.</p>}
+      <form className="own" onSubmit={(e) => {
+        e.preventDefault()
+        const field = e.currentTarget.elements.namedItem('own') as HTMLInputElement, text = field.value.trim()
+        if (!text) return
+        change((b) => addOwn(b, text))
+        setNote(`Added ${ownItems(text).map((g) => g.name).join(', ')}.`)
+        field.value = ''
+        field.focus()
+      }}>
+        <label>{words.ownTitle}<input name="own" autoComplete="off" enterKeyHint="done" placeholder={words.ownExample} /></label>
+        <button className="cut">Add</button>
+      </form>
+      <p className="small">{words.ownHint}</p>
       <p role="status" className="small">{note}</p>
 
       {book.groceries.length > 0 && (
@@ -126,11 +137,12 @@ export function Groceries() {
               <div key={aisle}>
                 <h2>{aisle}</h2>
                 {book.groceries.map((g, i) => g.aisle === aisle && (
-                  <label key={i} className="tick">
+                  <div key={i} className="item"><label className="tick">
                     <input type="checkbox" checked={g.isInCart} onChange={() => tick(i)} />
                     <IngredientDrawing of={g.name} />
                     <span>{g.name}</span><span className="small">{g.amount}</span>
                   </label>
+                  {g.isOwn && <button className="quiet" aria-label={`Remove ${g.name}`} onClick={() => change((b) => removeItem(b, g))}>×</button>}</div>
                 ))}
               </div>
             ))}
@@ -143,7 +155,7 @@ export function Groceries() {
             const left = book.groceries.filter((g) => !g.isInCart).map((g) => `${g.name} ${g.amount}`.trim()).join('\n')
             if ((await sendText(left)) === 'copied') setNote('Copied, ready to paste.')
           })}>Send the list</button>
-          <button className="quiet" onClick={() => { change((b) => ({ ...b, groceries: [], shopFor: [] })); setChosen(new Set()) }}>Clear the list</button>
+          <button className="quiet" onClick={() => { change((b) => ({ ...b, groceries: [], shopFor: [] })); setNote('') }}>Clear the list</button>
         </div>
       )}
       {task.problem && <p role="alert">{task.problem}</p>}

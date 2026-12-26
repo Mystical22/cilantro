@@ -79,8 +79,6 @@ export const words = {
   replan: 'Shake it up',
   shopTitle: 'Grocery run',
   shopDetail: "One list for everything you're cooking",
-  shop: 'Bundle my list',
-  calendarKey: 'Faded dishes are planned, not eaten yet.',
   ownTitle: 'Anything else?',
   ownExample: '2 lemons, paper towels',
   ownHint: "Type it, or tap the mic on your phone's keyboard and say it.",
