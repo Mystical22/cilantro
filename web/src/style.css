@@ -293,8 +293,11 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
 .is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 .tray { gap: 6px; }
 .tray-top { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; }
-.narrow { display: flex; gap: 8px; }
-.narrow .chips { flex: none; flex-wrap: nowrap; gap: 6px; }
+.narrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.narrow .chips { flex-basis: 100%; }
+.filter { display: flex; align-items: center; gap: 8px; }
+.filter svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.filter.on { background: var(--leaf); border-color: var(--leaf); color: var(--white); }
 .narrow input { flex: 1; min-width: 0; }
 .tray-top p { flex: 1; min-width: 0; font-size: 0.9375rem; line-height: 1.3; }
 .option, .planned-dish { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
@@ -326,7 +329,6 @@ button.hero-dish:active .drawing { transform: rotate(4deg); }
   .tray { position: fixed; z-index: 2; inset: auto 0 calc(67px + env(safe-area-inset-bottom)); padding: 8px var(--side) 6px; background: var(--paper); border-top: 1px solid var(--rule); }
   .narrow { order: 9; width: 100%; }
   .narrow input { min-height: 44px; padding: 8px 10px; }
-  .narrow .chip { padding: 0 9px; }
   .options { display: flex; gap: 4px; margin: 0 calc(var(--side) * -1); padding: 0 calc(var(--side) - 6px); overflow-x: auto; scrollbar-width: none; }
   .option { flex: 0 0 92px; touch-action: pan-x; }
   .plan { padding-bottom: 200px; }

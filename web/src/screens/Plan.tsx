@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { addToPlan, findRecipe, movePlanned, planFor, removeFromPlan, slots, type Slot } from '../core/book'
 import { addDays, dateOf, longDay, today } from '../core/days'
 import { fillWeek } from '../core/plan'
@@ -18,6 +18,8 @@ export function Plan() {
   const [start, setStart] = useState(today)
   const [search, setSearch] = useState('')
   const [only, setOnly] = useState<Slot | ''>('')
+  const [isFiltering, setIsFiltering] = useState(false)
+  const filter = useRef<HTMLButtonElement>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
   const [spot, setSpot] = useState<{ day: string; slot: Slot } | null>(null)
   const [wishes, setWishes] = useState('')
@@ -86,10 +88,13 @@ export function Plan() {
           {picked?.planId && <button className="quiet" onClick={() => remove(picked.planId!)}>Remove</button>}
           {(picked || spot) && <button className="quiet" onClick={() => { setPicked(null); setSpot(null) }}>Cancel</button>}
           <div className="narrow">
-            <div className="chips" role="group" aria-label="Show dishes for">
-              {slots.map((s) => <button key={s} className="chip" aria-pressed={only === s} onClick={() => setOnly(only === s ? '' : s)}>{s}</button>)}
-            </div>
             <input type="search" aria-label="Search recipes" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <button ref={filter} className={`chip filter ${only && 'on'}`} aria-expanded={isFiltering} aria-label={only ? `Filter, showing ${only}` : 'Filter'} onClick={() => setIsFiltering(!isFiltering)}>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M7 12h10M10 17h4" /></svg>{only || 'Filter'}
+            </button>
+            {isFiltering && <div className="chips" role="group" aria-label="Show dishes for">
+              {slots.map((s) => <button key={s} className="chip" aria-pressed={only === s} onClick={() => { setOnly(only === s ? '' : s); setIsFiltering(false); filter.current?.focus() }}>{s}</button>)}
+            </div>}
           </div>
         </div>
         <div className="options">
